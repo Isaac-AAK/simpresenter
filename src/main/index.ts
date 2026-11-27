@@ -1,6 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, unlinkSync } from 'node:fs'
+import { existsSync, unlinkSync } from 'node:fs'
+import { logError } from './log'
 import { backupTo, closeDb, dbPath, stats as dbStats } from './db'
 import { basename, extname, join } from 'node:path'
 import { MEDIA_EXTENSIONS, type Action, type MediaKind } from '../shared/types'
@@ -8,7 +9,7 @@ import { installBible, listTranslations, lookup, search } from './bible'
 import { LanServer } from './lan'
 import { serveFile } from './media'
 import { NdiManager } from './ndi'
-import { importSlides, openService, saveService } from './service'
+import { importSlides, openService, openServiceFile, saveService } from './service'
 import { SongLibrary } from './songLibrary'
 import { StateStore } from './state'
 import { OutputManager, createWindow, identifyDisplays } from './windows'
@@ -26,16 +27,6 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ])
 
-// Keep a log of unexpected errors instead of crashing in the middle of a service.
-const logError = (where: string, e: unknown): void => {
-  const line = `${new Date().toISOString()} [${where}] ${e instanceof Error ? (e.stack ?? e.message) : String(e)}\n`
-  console.error(line)
-  try {
-    appendFileSync(join(app.getPath('userData'), 'errors.log'), line)
-  } catch {
-    // nowhere left to report it
-  }
-}
 process.on('uncaughtException', (e) => logError('main', e))
 process.on('unhandledRejection', (e) => logError('main-promise', e))
 
@@ -46,6 +37,8 @@ if (!isFirstInstance) app.quit()
 
 void app.whenReady().then(() => {
   if (!isFirstInstance) return
+  // Installed app: no menu, so Ctrl+R (reload), Ctrl+Shift+I (developer tools) etc. can't disturb a service.
+  if (app.isPackaged) Menu.setApplicationMenu(null)
   const store = new StateStore()
   // Registered before any window opens, so a fast-loading window never asks too early.
   ipcMain.handle('state:get', () => store.get())
@@ -59,6 +52,40 @@ void app.whenReady().then(() => {
 
   const control = createWindow('control', { width: 1440, height: 900, minWidth: 1100, minHeight: 680 })
   control.once('ready-to-show', () => control.maximize())
+
+  // A .stageservice file double-clicked in Explorer arrives on the command line: at startup, or (while the
+  // app is already running) through the second copy that Windows starts and that quits straight away.
+  const openFromCommandLine = async (argv: string[]): Promise<void> => {
+    const file = argv.slice(1).find((a) => /\.stageservice$/i.test(a) && existsSync(a))
+    if (!file) return
+    const current = store.get()
+    if (current.items.length > 0 && current.serviceFile !== file) {
+      if (control.isMinimized()) control.restore()
+      control.show()
+      const answer = await dialog.showMessageBox(control, {
+        type: 'question',
+        buttons: ['Open', 'Cancel'],
+        // Cancel is the default: a stray Enter mid-service must never replace the running service.
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+        message: `Open “${basename(file)}”?`,
+        detail: 'It replaces the service that is open now. Save the current one first (Ctrl+S) if you want to keep it.'
+      })
+      if (answer.response !== 0) return
+    }
+    const error = openServiceFile(store, file)
+    if (error) void dialog.showMessageBox(control, { type: 'warning', message: error })
+  }
+  control.webContents.once('did-finish-load', () => void openFromCommandLine(process.argv))
+  app.on('second-instance', (_e, argv) => {
+    if (control.isDestroyed()) return
+    if (control.isMinimized()) control.restore()
+    control.show()
+    control.focus()
+    void openFromCommandLine(argv)
+  })
+
   const outputs = new OutputManager(store)
   const lan = new LanServer(store)
   const ndi = new NdiManager(store)

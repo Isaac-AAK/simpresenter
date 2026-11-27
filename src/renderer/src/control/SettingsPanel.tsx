@@ -160,6 +160,21 @@ function DataCard(): React.JSX.Element {
   )
 }
 
+function About(): React.JSX.Element {
+  return (
+    <section className="settings-card about-card">
+      <h2>About</h2>
+      <p>
+        <b>SimPresenter</b> version {__APP_VERSION__}
+      </p>
+      <p className="hint">
+        Keys: → ↓ Space Page Down next slide · ← ↑ Page Up previous · F1 clear text · F2 clear background · F3 clear all · Esc black · Ctrl+S
+        save service · Ctrl+O open service. In the Songs and Bible tabs, just start typing to search.
+      </p>
+    </section>
+  )
+}
+
 export function SettingsPanel({ state }: { state: ShowState }): React.JSX.Element {
   return (
     <div className="settings-panel">
@@ -168,6 +183,7 @@ export function SettingsPanel({ state }: { state: ShowState }): React.JSX.Elemen
       <Ndi state={state} />
       <Looks state={state} />
       <DataCard />
+      <About />
     </div>
   )
 }

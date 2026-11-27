@@ -1,7 +1,7 @@
 {
   "name": "simpresenter",
-  "version": "0.1.0",
-  "description": "SimPresenter: church presentation app",
+  "version": "1.0.0",
+  "description": "SimPresenter: presentation software for church services",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev --watch",
@@ -29,5 +29,6 @@
   "dependencies": {
     "koffi": "^3.3.8"
   },
-  "productName": "SimPresenter"
+  "productName": "SimPresenter",
+  "author": "SimPresenter"
 }

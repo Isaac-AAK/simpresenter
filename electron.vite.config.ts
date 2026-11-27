@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { version } from './package.json'
 
 export default defineConfig({
   main: {
@@ -14,6 +15,8 @@ export default defineConfig({
   preload: {},
   renderer: {
     plugins: [react()],
+    // Shown in Settings → About.
+    define: { __APP_VERSION__: JSON.stringify(version) },
     build: {
       rollupOptions: {
         input: {

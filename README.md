@@ -11,6 +11,10 @@ npm run dev              # development, restarts on code changes
 npm run dist             # Windows installer → dist\SimPresenter-Setup-<version>.exe
 ```
 
+The app icon is drawn in `build/icon.svg`; after changing it, run `node_modules\electron\dist\electron.exe scripts/make-icon.cjs` to regenerate `build/icon.ico`.
+
+Production build details: the installed app has no menu (so Ctrl+R / developer tools can't disturb a service), reloads any window whose page crashes or freezes, opens `.stageservice` files double-clicked in Explorer (asking before it replaces an open service), and its Electron binary is locked down with fuses (it can't be used as a general Node.js runtime). For testing, `SIMPRESENTER_DATA=<folder>` runs it on another data folder.
+
 The installer isn't code-signed yet, so Windows SmartScreen will warn on other PCs, and PCs with Smart App Control on will block it. Get a code-signing certificate before handing it out.
 
 ## Features

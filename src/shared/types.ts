@@ -419,6 +419,8 @@ export interface StageApi {
 declare global {
   // Set by the LAN pages so media loads over HTTP instead of the app's media: protocol.
   var __MEDIA_BASE__: string | undefined
+  /** App version from package.json, set at build time (renderer only). */
+  const __APP_VERSION__: string
 }
 
 /** URL the renderers use to load a media file. */

@@ -22,7 +22,9 @@ const errorText = (e: unknown): string => (e instanceof Error ? e.message : Stri
 function write(store: StateStore, path: string): void {
   const state = store.get()
   const used = new Set(state.items.flatMap((i) => i.images ?? []))
-  const file: ServiceFile = { format: FORMAT, version: 1, items: state.items, media: state.media.filter((m) => used.has(m.id)) }
+  // The Bible/Songs tabs' reusable live items are saved as ordinary items.
+  const items = state.items.map(({ bibleLive: _b, songLive: _s, ...i }) => i)
+  const file: ServiceFile = { format: FORMAT, version: 1, items, media: state.media.filter((m) => used.has(m.id)) }
   const tmp = path + '.tmp'
   writeFileSync(tmp, JSON.stringify(file, null, 2))
   renameSync(tmp, path)
@@ -55,7 +57,11 @@ export async function openService(store: StateStore, win: BrowserWindow): Promis
     filters: [{ name: 'SimPresenter service', extensions: ['stageservice'] }]
   })
   if (result.canceled || result.filePaths.length === 0) return null
-  const path = result.filePaths[0]
+  return openServiceFile(store, result.filePaths[0])
+}
+
+/** Load a service file (from the Open dialog, or a .stageservice file double-clicked in Explorer). */
+export function openServiceFile(store: StateStore, path: string): string | null {
   try {
     const file = JSON.parse(readFileSync(path, 'utf8')) as ServiceFile
     if (file.format !== FORMAT || !Array.isArray(file.items)) return "That isn't a SimPresenter service file."

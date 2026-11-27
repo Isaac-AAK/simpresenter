@@ -1,6 +1,7 @@
 import { app, BrowserWindow, screen, type Display } from 'electron'
 import { join } from 'node:path'
 import { OUTPUT_NAMES, type DisplayInfo, type OutputMode, type OutputName, type ShowState } from '../shared/types'
+import { logError } from './log'
 import type { StateStore } from './state'
 
 type Page = 'control' | OutputName
@@ -38,6 +39,27 @@ export function createWindow(
   // Pages are local; never navigate away or open new windows.
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // If a window's page crashes or freezes mid-service, bring it straight back. The show lives in the
+  // main process, so the reloaded page picks up exactly where it was.
+  let crashes: number[] = []
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason === 'clean-exit') return
+    const now = Date.now()
+    crashes = [...crashes.filter((t) => now - t < 60_000), now]
+    if (crashes.length > 5) {
+      logError(`window ${page}`, `page ${details.reason} again: 5 restarts in a minute, giving up`)
+      return // something is badly wrong; don't spin
+    }
+    logError(`window ${page}`, `page ${details.reason} (exit code ${details.exitCode}); reloading`)
+    setTimeout(() => !win.isDestroyed() && loadPage(win, page, extra.query), 300)
+  })
+  if (page !== 'control') {
+    // Output windows never wait on the operator, so a freeze is never "busy": restart the page.
+    win.on('unresponsive', () => {
+      logError(`window ${page}`, 'page stopped responding; restarting it')
+      if (!win.isDestroyed()) win.webContents.forcefullyCrashRenderer()
+    })
+  }
   if (!app.isPackaged) {
     win.webContents.on('console-message', (e) => console.log(`[${page}] ${e.message}`))
   }

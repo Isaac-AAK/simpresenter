@@ -1,7 +1,10 @@
+# Same appId as the earlier "Stage App" builds, so installing SimPresenter upgrades that install in place.
 appId: app.stageapp.desktop
 productName: SimPresenter
+copyright: Copyright © 2026 SimPresenter
 directories:
   output: dist
+  buildResources: build
 files:
   - out/**
   - package.json
@@ -13,7 +16,15 @@ extraResources:
 asarUnpack:
   - node_modules/koffi/**
   - node_modules/@koromix/**
+# Harden the packaged Electron binary: it can only run this app, not act as a general Node.js runtime.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64]
@@ -23,8 +34,16 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
+  createStartMenuShortcut: true
   shortcutName: SimPresenter
+  uninstallDisplayName: SimPresenter ${version}
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  runAfterFinish: true
+  # Songs, Bibles and services stay on the PC when the app is uninstalled.
+  deleteAppDataOnUninstall: false
 fileAssociations:
   - ext: stageservice
     name: SimPresenter service
     description: SimPresenter service file
+    icon: build/icon.ico
