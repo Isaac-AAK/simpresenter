@@ -1,0 +1,41 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { Action, ShowState, StageApi } from '../shared/types'
+
+const api: StageApi = {
+  getState: () => ipcRenderer.invoke('state:get'),
+  onState: (cb) => {
+    const listener = (_e: IpcRendererEvent, state: ShowState): void => cb(state)
+    ipcRenderer.on('state:changed', listener)
+    return () => ipcRenderer.removeListener('state:changed', listener)
+  },
+  dispatch: (action: Action) => ipcRenderer.send('action', action),
+  importMedia: (kinds) => ipcRenderer.invoke('media:import', kinds),
+  identifyDisplays: () => ipcRenderer.send('displays:identify'),
+  openService: () => ipcRenderer.invoke('service:open'),
+  saveService: (saveAs) => ipcRenderer.invoke('service:save', saveAs),
+  importSlides: (kind) => ipcRenderer.invoke('slides:import', kind),
+  bibleTranslations: () => ipcRenderer.invoke('bible:list'),
+  bibleLookup: (ref, tr) => ipcRenderer.invoke('bible:lookup', ref, tr),
+  bibleSearch: (q, tr) => ipcRenderer.invoke('bible:search', q, tr),
+  importBible: () => ipcRenderer.invoke('bible:import'),
+  songSearch: (q) => ipcRenderer.invoke('songs:search', q),
+  songGet: (id) => ipcRenderer.invoke('songs:get', id),
+  songCount: () => ipcRenderer.invoke('songs:count'),
+  importEasyWorship: () => ipcRenderer.invoke('songs:importEasyWorship'),
+  dataStats: () => ipcRenderer.invoke('data:stats'),
+  backupData: () => ipcRenderer.invoke('data:backup'),
+  showDataFolder: () => ipcRenderer.send('data:showFolder'),
+  refreshNdiSources: () => ipcRenderer.send('ndi:refresh')
+}
+
+contextBridge.exposeInMainWorld('stage', api)
+
+// Errors in any window are logged by the main process.
+window.addEventListener('error', (e) => ipcRenderer.send('renderer:error', String(e.error?.stack ?? e.message)))
+window.addEventListener('unhandledrejection', (e) => ipcRenderer.send('renderer:error', String(e.reason?.stack ?? e.reason)))
+
+// NDI video frames arrive on a MessagePort handed over by the main process.
+// Pass it into the page so frames don't get copied again across the isolation boundary.
+ipcRenderer.on('ndi:port', (e) => {
+  window.postMessage({ type: 'stage-ndi-port' }, '*', e.ports)
+})

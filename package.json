@@ -1,0 +1,33 @@
+{
+  "name": "simpresenter",
+  "version": "0.1.0",
+  "description": "SimPresenter: church presentation app",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev --watch",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p .",
+    "setup:electron": "node node_modules/electron/install.js",
+    "dist": "electron-vite build && electron-builder --win"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "zustand": "^5.1.0"
+  },
+  "dependencies": {
+    "koffi": "^3.3.8"
+  },
+  "productName": "SimPresenter"
+}

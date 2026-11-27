@@ -1,0 +1,30 @@
+appId: app.stageapp.desktop
+productName: SimPresenter
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+# Bundled Bible translations live next to the app, outside the archive.
+extraResources:
+  - from: resources/bibles
+    to: bibles
+# Native code can't run from inside the app archive.
+asarUnpack:
+  - node_modules/koffi/**
+  - node_modules/@koromix/**
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: SimPresenter-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: SimPresenter
+fileAssociations:
+  - ext: stageservice
+    name: SimPresenter service
+    description: SimPresenter service file

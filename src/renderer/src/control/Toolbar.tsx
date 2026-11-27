@@ -1,0 +1,60 @@
+import type { OutputMode, OutputName, ShowState } from '../../../shared/types'
+import { dispatch } from '../common/show'
+
+function modeValue(mode: OutputMode): string {
+  return mode.kind === 'display' ? `display:${mode.displayId}` : mode.kind
+}
+
+function parseMode(value: string): OutputMode {
+  if (value.startsWith('display:')) return { kind: 'display', displayId: Number(value.slice(8)) }
+  return value === 'window' ? { kind: 'window' } : { kind: 'off' }
+}
+
+function OutputPicker({ state, name, label }: { state: ShowState; name: OutputName; label: string }): React.JSX.Element {
+  const mode = state.outputs[name]
+  const missing = mode.kind === 'display' && !state.displays.some((d) => d.id === mode.displayId)
+  const audienceOff = name === 'audience' && mode.kind === 'off'
+  return (
+    <label className={`output-picker ${audienceOff ? 'off-warning' : ''}`} title={audienceOff ? 'Nothing is being shown to the audience' : undefined}>
+      <span>{label}</span>
+      <select value={modeValue(mode)} onChange={(e) => dispatch({ type: 'setOutput', output: name, mode: parseMode(e.target.value) })}>
+        <option value="off">Off</option>
+        <option value="window">Window</option>
+        {state.displays.map((d, i) => (
+          <option key={d.id} value={`display:${d.id}`}>
+            Screen {i + 1}: {d.label} ({d.width}×{d.height}){d.primary ? ' · main' : ''}
+          </option>
+        ))}
+        {missing && <option value={modeValue(mode)}>Disconnected screen</option>}
+      </select>
+      {missing && <em className="warn">not connected</em>}
+    </label>
+  )
+}
+
+export function Toolbar({ state }: { state: ShowState }): React.JSX.Element {
+  return (
+    <header className="toolbar">
+      <div className="brand">SimPresenter</div>
+      <OutputPicker state={state} name="audience" label="Audience" />
+      <OutputPicker state={state} name="stage" label="Stage" />
+      <OutputPicker state={state} name="led" label="LED" />
+      <button onClick={() => window.stage.identifyDisplays()} title="Show a number on every screen">
+        Identify screens
+      </button>
+      <div className="spacer" />
+      <button className={state.textCleared ? 'on' : ''} onClick={() => dispatch({ type: 'clearText' })} title="F1">
+        Clear text <kbd>F1</kbd>
+      </button>
+      <button className={state.backgroundCleared ? 'on' : ''} onClick={() => dispatch({ type: 'clearBackground' })} title="F2">
+        Clear background <kbd>F2</kbd>
+      </button>
+      <button onClick={() => dispatch({ type: 'clearAll' })} title="F3">
+        Clear all <kbd>F3</kbd>
+      </button>
+      <button className={`black ${state.black ? 'on' : ''}`} onClick={() => dispatch({ type: 'toggleBlack' })} title="Esc">
+        {state.black ? 'Unblack' : 'Black'} <kbd>Esc</kbd>
+      </button>
+    </header>
+  )
+}

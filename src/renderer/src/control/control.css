@@ -1,0 +1,1488 @@
+:root {
+  --bg: #16181d;
+  --panel: #1e2128;
+  --panel-2: #262a33;
+  --line: #323743;
+  --text: #e6e9ef;
+  --muted: #8d95a5;
+  --accent: #4f8cff;
+  --live: #e5484d;
+  --warn: #ffb224;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: #4a5160;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.on {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #000;
+}
+
+button.black.on {
+  background: var(--live);
+  border-color: var(--live);
+  color: #fff;
+}
+
+kbd {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+input:not([type]),
+input[type='text'],
+select,
+textarea {
+  background: #121419;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+h2,
+h3 {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.loading,
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.warn {
+  color: var(--warn);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.live-dot {
+  background: var(--live);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-right: 6px;
+}
+
+/* Layout */
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr 400px;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+  margin-right: 12px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.output-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.output-picker span {
+  color: var(--muted);
+}
+
+.output-picker select {
+  max-width: 240px;
+}
+
+.panel {
+  background: var(--panel);
+  overflow-y: auto;
+}
+
+/* Playlist */
+.playlist {
+  border-right: 1px solid var(--line);
+}
+
+.panel-head,
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-head {
+  padding: 12px;
+}
+
+.playlist ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+}
+
+.playlist li {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  margin-bottom: 2px;
+}
+
+.playlist li:hover {
+  background: var(--panel-2);
+}
+
+.playlist li.selected {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+
+.playlist li.live {
+  box-shadow: inset 3px 0 0 var(--live);
+}
+
+.item-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 80px;
+}
+
+.item-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.item-actions {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  display: none;
+  gap: 2px;
+}
+
+.playlist li:hover .item-actions {
+  display: flex;
+}
+
+.item-actions button {
+  padding: 1px 6px;
+}
+
+/* Center */
+.center {
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.item-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.title-input {
+  flex: 1;
+  font-size: 16px !important;
+  font-weight: 600;
+}
+
+.editor textarea {
+  width: 100%;
+  height: 260px;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 1.5;
+  user-select: text;
+}
+
+.editor {
+  margin-bottom: 16px;
+}
+
+.slide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.slide-card {
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 2px solid var(--line);
+  background: var(--panel);
+}
+
+.slide-card.live {
+  border-color: var(--live);
+}
+
+.slide-card:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.slide-thumb {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  background-size: cover;
+  background-position: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow: hidden;
+  text-shadow: 0 1px 3px #000;
+}
+
+.slide-thumb span {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.slide-label {
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Side panel */
+.side {
+  border-left: 1px solid var(--line);
+  padding: 4px 12px 12px;
+}
+
+.block {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.block h3 {
+  margin-bottom: 8px;
+}
+
+.block-head h3 {
+  margin-bottom: 0;
+}
+
+.block-head {
+  margin-bottom: 8px;
+}
+
+.preview {
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Center tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: -4px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 6px 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tabs button.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tab-dot {
+  margin: 0 0 0 6px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* LED wall */
+.led-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+
+.led-preview {
+  max-height: 360px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #000;
+}
+
+.led-settings {
+  display: grid;
+  gap: 8px;
+}
+
+.led-settings label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.px-row {
+  align-items: center;
+  color: var(--muted);
+}
+
+.px-input {
+  width: 70px;
+}
+
+.led-transport {
+  margin: 14px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  display: grid;
+  gap: 8px;
+}
+
+.led-transport .row {
+  align-items: center;
+}
+
+.led-transport input[type='range'] {
+  flex: 0 0 140px;
+}
+
+.led-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.led-name {
+  font-weight: 600;
+}
+
+.led-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.led-library-head {
+  padding: 4px 0 10px;
+}
+
+.empty-note {
+  color: var(--muted);
+  padding: 24px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.led-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.led-card {
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.led-card.live {
+  border-color: var(--live);
+}
+
+.led-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #000;
+}
+
+.led-thumb img,
+.led-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.kind-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Settings → Data */
+.data-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.data-path {
+  user-select: text;
+  word-break: break-all;
+}
+
+/* Library: song database search */
+.lib-head {
+  padding-bottom: 4px;
+}
+
+.lib-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+
+.lib-tools button {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+
+.song-code {
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.song-hits .item-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-sub {
+  padding: 8px 12px 4px;
+}
+
+.lib-none {
+  padding: 0 12px;
+}
+
+/* Lower third settings */
+.lt-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-width: 640px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.lt-sample {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.lt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.lt-grid label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.lt-grid label span {
+  color: var(--text);
+}
+
+.send-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 6px 6px 0;
+}
+
+.send-row button {
+  padding: 4px 6px;
+}
+
+/* Warn loudly when the audience output isn't on any screen. */
+.output-picker.off-warning select {
+  border-color: var(--live);
+  color: #ff8a8a;
+}
+
+.output-picker.off-warning option {
+  color: var(--text);
+}
+
+.led-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 8px;
+}
+
+.led-card-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.led-card-foot .live-dot {
+  margin: 0;
+}
+
+.led-remove {
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.presets {
+  margin-top: 8px;
+}
+
+code {
+  background: #121419;
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--text);
+}
+
+/* Timers */
+.timer-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.timer-row.on-stage {
+  border-color: var(--accent);
+}
+
+.timer-head,
+.timer-config,
+.timer-main,
+.timer-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timer-config {
+  flex-wrap: wrap;
+}
+
+.timer-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.duration {
+  width: 80px;
+}
+
+input[type='time'],
+input[type='number'] {
+  background: #121419;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+input[type='number'] {
+  width: 48px;
+}
+
+label.inline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.timer-main {
+  justify-content: space-between;
+}
+
+.timer-value {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-value.warn {
+  color: #ffd23f;
+}
+
+.timer-value.over {
+  color: #ff5a4e;
+}
+
+.timer-buttons button {
+  padding: 4px 8px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+}
+
+.swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+input[type='color'] {
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.media-thumb {
+  position: relative;
+}
+
+.media-pick {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.media-thumb.active .media-pick {
+  border: 2px solid var(--accent);
+}
+
+.media-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 5px;
+  font-size: 11px;
+  display: none;
+}
+
+.media-thumb:hover .media-remove {
+  display: block;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.theme-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.theme-grid label span {
+  float: right;
+  color: var(--text);
+}
+
+.theme-grid label.check {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text);
+}
+
+/* ---------- Added for services, library, Bible, layout editor, settings ---------- */
+.mode-tabs,
+.seg {
+  display: flex;
+  gap: 2px;
+  background: #121419;
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.mode-tabs {
+  margin: 10px 10px 6px;
+}
+
+.mode-tabs button,
+.seg button {
+  flex: 1;
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 5px 6px;
+}
+
+.mode-tabs button.active,
+.seg button.active {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.seg {
+  margin-bottom: 8px;
+}
+
+.count {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.service-file {
+  padding: 4px 12px 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-row {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+}
+
+.file-row button {
+  flex: 1;
+  padding: 4px 4px;
+  font-size: 12px;
+}
+
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  display: grid;
+  min-width: 190px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.menu button {
+  text-align: left;
+  border: none;
+  background: none;
+}
+
+.menu button:hover {
+  background: var(--panel);
+}
+
+.kind {
+  display: inline-block;
+  width: 16px;
+  color: var(--muted);
+}
+
+.empty-li {
+  color: var(--muted);
+  cursor: default !important;
+}
+
+.search {
+  width: 100%;
+}
+
+.notice {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #2b2412;
+  border: 1px solid var(--warn);
+  cursor: pointer;
+}
+
+.warn-text {
+  color: var(--warn);
+  margin: 6px 0;
+}
+
+.link {
+  border: none !important;
+  background: none !important;
+  color: var(--accent);
+  padding: 2px 4px;
+}
+
+/* Item editor */
+.item-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.item-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.item-fields .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.section-chip {
+  display: inline-block;
+  color: #fff;
+  border-radius: 4px;
+  padding: 0 6px;
+  margin: 0 4px 2px 0;
+  font-size: 11px;
+}
+
+.slide-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.slide-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Background sources */
+.media-pick {
+  overflow: hidden;
+}
+
+.media-pick img,
+.media-pick video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.source-list {
+  display: grid;
+  gap: 4px;
+}
+
+.source-list > button {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-source {
+  border-color: var(--accent) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.bg-transport {
+  margin-top: 8px;
+  align-items: center;
+}
+
+.theme-grid label.check {
+  display: flex;
+}
+
+/* Bible */
+.bible-search {
+  display: flex;
+  gap: 8px;
+}
+
+.bible-input {
+  flex: 1;
+  font-size: 15px !important;
+}
+
+.bible-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 8px;
+  flex-wrap: wrap;
+}
+
+.passage-title {
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.verses,
+.search-results {
+  user-select: text;
+}
+
+.verses p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 900px;
+}
+
+.verses b {
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.search-results {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.result {
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+.result b {
+  color: var(--accent);
+  margin-right: 6px;
+}
+
+.empty-note code {
+  margin: 0 2px;
+}
+
+/* Bible tab, EasyWorship style: chapter text on the left, slides + go-live on the right. */
+.center:has(> .bible-panel),
+.center:has(> .songs-panel) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bible-panel,
+.songs-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bible-panel > .warn-text {
+  margin: 0;
+}
+
+.bible-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+}
+
+.bible-text,
+.bible-preview {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bible-text-head,
+.bible-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.bible-text-head .muted {
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.chapter-title {
+  font-size: 16px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.chapter-verses {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+  outline: none;
+}
+
+.chapter-verses:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.verse-row {
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+
+.verse-row:hover {
+  background: var(--panel-2);
+}
+
+.verse-row.selected {
+  background: rgba(79, 140, 255, 0.22);
+}
+
+.verse-row.live {
+  border-left-color: var(--live);
+}
+
+.verse-num {
+  flex: none;
+  min-width: 24px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.bible-text .search-results {
+  overflow-y: auto;
+  padding: 8px;
+  margin: 0;
+}
+
+.bible-text .empty-note {
+  margin: 16px;
+}
+
+.bible-preview-head .passage-title {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bible-options {
+  padding: 8px 10px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bible-slides {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+}
+
+.bible-thumb {
+  background: #000;
+  color: #fff;
+}
+
+.live-text {
+  color: var(--live);
+  font-weight: 700;
+}
+
+.bible-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.go-live {
+  background: var(--live) !important;
+  border-color: var(--live) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.go-live:disabled {
+  opacity: 0.45;
+}
+
+.key {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
+.bible-clear {
+  margin: 0 10px 10px;
+}
+
+/* Songs tab (same frame as the Bible tab) */
+.song-count {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.song-list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.song-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+
+.song-list li:hover {
+  background: var(--panel-2);
+}
+
+.song-list li.selected {
+  background: rgba(79, 140, 255, 0.22);
+}
+
+.song-list li.live {
+  border-left-color: var(--live);
+}
+
+.song-list .song-code {
+  flex: none;
+  min-width: 64px;
+  font-size: 14px;
+}
+
+.song-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.song-title {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-preview {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-footer {
+  font-size: 12px;
+  padding: 6px 10px 0;
+}
+
+.song-preview-pane .slide-thumb span {
+  -webkit-line-clamp: 8;
+}
+
+/* Stage layout editor */
+.layout-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.layout-canvas {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 220px);
+  max-width: calc((100vh - 220px) * 16 / 9);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.layout-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.layout-box {
+  position: absolute;
+  border: 1px dashed rgba(79, 140, 255, 0.7);
+  background: rgba(79, 140, 255, 0.06);
+  cursor: move;
+}
+
+.layout-box.selected {
+  border: 2px solid var(--accent);
+  background: rgba(79, 140, 255, 0.14);
+}
+
+.layout-name {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 3px;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.layout-handle {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  cursor: nwse-resize;
+}
+
+/* Settings */
+.settings-panel {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+}
+
+.settings-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--panel);
+  display: grid;
+  gap: 8px;
+}
+
+.settings-card h2 {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.settings-card h3 {
+  margin-top: 6px;
+}
+
+.settings-row {
+  align-items: center;
+  gap: 14px;
+}
+
+.pin {
+  font-size: 18px;
+  letter-spacing: 0.15em;
+  color: var(--text);
+}
+
+.urls {
+  user-select: text;
+}
+
+.url-row {
+  padding: 4px 0;
+}
+
+.look-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.look-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.look-list li span {
+  flex: 1;
+}

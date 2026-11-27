@@ -1,0 +1,445 @@
+/* Shared by output windows and the previews inside the control window. */
+
+html.output-window,
+html.output-window body,
+html.output-window #root {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  cursor: none;
+}
+
+/* Transparent output for NDI key+fill or an OBS browser source. */
+html.output-window.alpha,
+html.output-window.alpha body,
+html.output-window.alpha #root,
+html.alpha .frame-host,
+html.alpha .frame {
+  background: transparent !important;
+}
+
+.frame-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center;
+  overflow: hidden;
+  background: #000;
+}
+
+.layer,
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes zoom-in {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(6%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slide-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-6%); }
+}
+
+.source-placeholder,
+.source-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8d95a5;
+  font: 600 48px 'Segoe UI', sans-serif;
+  background: #111;
+}
+
+.source-error {
+  background: transparent;
+  font-size: 36px;
+}
+
+/* FitText */
+.fit-box {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fit-inner {
+  width: 100%;
+  max-height: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  line-height: 1.2;
+}
+
+/* Audience */
+.audience {
+  position: absolute;
+  inset: 0;
+}
+
+.slide-text {
+  font-weight: 600;
+}
+
+.slide-footer {
+  position: absolute;
+  font-weight: 500;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.black-out {
+  background: #000;
+  transition-property: opacity;
+  pointer-events: none;
+}
+
+/* Lower third (livestream) */
+.lower-third {
+  position: absolute;
+  inset: 0;
+}
+
+.lt-bar {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: lt-rise 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes lt-rise {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.lt-ref {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lt-text {
+  left: 32px !important;
+  right: 32px !important;
+  bottom: 16px !important;
+  font-weight: 600;
+}
+
+.lt-text .fit-inner {
+  line-height: 1.22;
+}
+
+/* Checkerboard behind transparent previews, so you can see what's see-through. */
+.checker {
+  background-color: #2a2d34;
+  background-image:
+    linear-gradient(45deg, #3a3e47 25%, transparent 25%),
+    linear-gradient(-45deg, #3a3e47 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3a3e47 75%),
+    linear-gradient(-45deg, transparent 75%, #3a3e47 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.checker .frame-host,
+.checker .frame {
+  background: transparent;
+}
+
+/* LED wall */
+.led {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+/* Stage display: every block is absolutely positioned from the layout */
+.stage {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  color: #fff;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.stage-block {
+  position: absolute;
+  overflow: hidden;
+}
+
+.stage-clock .fit-inner,
+.stage-timer-value .fit-inner {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.stage-clock {
+  color: #e6e9ef;
+}
+
+.stage-title {
+  color: #9aa4b2;
+}
+
+.stage-title .fit-inner {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.stage-status {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 800;
+  color: #000;
+  background: #ff5a4e;
+  border-radius: 10px;
+}
+
+.stage-timer,
+.stage-video {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-timer-name {
+  font-size: 30px;
+  font-weight: 600;
+  color: #9aa4b2;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block-videoTime .stage-timer-name {
+  text-align: center;
+}
+
+.stage-timer-name .paused {
+  color: #ffb224;
+}
+
+.stage-timer-box {
+  position: relative;
+  flex: 1;
+}
+
+.stage-timer-value .fit-inner {
+  font-weight: 800;
+  text-align: right;
+}
+
+.block-videoTime .stage-timer-value .fit-inner {
+  text-align: center;
+}
+
+.stage-timer.warn .stage-timer-value,
+.stage-timer-value.warn {
+  color: #ffd23f;
+}
+
+.stage-timer.over .stage-timer-value,
+.stage-timer-value.over {
+  color: #ff3b30;
+}
+
+/* Stage timer taking over the whole stage display (a full-screen message still goes on top). */
+.stage-timer-full {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 60px;
+}
+
+.stage-timer-full .stage-timer {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-timer-full .stage-timer-name {
+  font-size: 64px;
+  text-align: center;
+}
+
+.stage-timer-full .stage-timer-box {
+  position: relative;
+  flex: 1;
+}
+
+.stage-timer-full .stage-timer-value .fit-inner {
+  text-align: center;
+  line-height: 1;
+}
+
+.stage-timer-full-message {
+  position: relative;
+  height: 170px;
+  flex: none;
+  background: #ffd23f;
+  color: #000;
+  font-weight: 800;
+  text-align: center;
+  border-radius: 12px;
+}
+
+.stage-timer-full-message .fit-box {
+  inset: 6px 24px;
+}
+
+.stage-current .fit-inner {
+  font-weight: 600;
+}
+
+.stage-next {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid #333;
+  padding-top: 12px;
+}
+
+.stage-label {
+  font-size: 30px;
+  font-weight: 700;
+  color: #5fb3ff;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-next-box {
+  position: relative;
+  flex: 1;
+}
+
+.stage-next-text {
+  color: #c9d1db;
+}
+
+.stage-empty {
+  color: #555;
+  font-size: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.stage-message {
+  position: absolute;
+  inset: 0;
+  background: #ffd23f;
+  color: #000;
+  font-weight: 800;
+  text-align: center;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-message .fit-box {
+  inset: 6px 24px;
+}
+
+.stage-message .fit-inner {
+  animation: pulse 1.2s ease-in-out 3;
+}
+
+/* Stage message taking over the whole stage display */
+.stage-message-full {
+  position: absolute;
+  inset: 0;
+  background: #ffd23f;
+  color: #000;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Flash the words, not the panel, so nothing behind it shows through. */
+.stage-message-full .fit-inner {
+  animation: pulse 1.2s ease-in-out 3;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-message-full .fit-box {
+  inset: 80px;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.35; }
+}
+
+.error-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 16px;
+  margin: 8px;
+  border: 1px solid #e5484d;
+  border-radius: 8px;
+  background: #2a1517;
+  color: #ffd6d6;
+}
