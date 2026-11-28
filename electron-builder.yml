@@ -1,7 +1,8 @@
 # Same appId as the earlier "Stage App" builds, so installing SimPresenter upgrades that install in place.
 appId: app.stageapp.desktop
 productName: SimPresenter
-copyright: Copyright © 2026 SimPresenter
+# The owner: shown as the publisher in Windows "Installed apps" and in the file properties.
+copyright: Copyright © 2026 IAKTECH
 directories:
   output: dist
   buildResources: build

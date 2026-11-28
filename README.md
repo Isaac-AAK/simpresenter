@@ -1,5 +1,7 @@
 # SimPresenter
 
+Owned and published by **IAKTECH**. © 2026 IAKTECH. All rights reserved.
+
 Desktop presentation app for live services: an operator control window drives an **audience output** (projector), a **stage display** (confidence monitor) and an **LED wall**, with timers, scripture, songs, video, cameras and NDI. See [PLAN.md](PLAN.md) for the original roadmap.
 
 ## Run / build

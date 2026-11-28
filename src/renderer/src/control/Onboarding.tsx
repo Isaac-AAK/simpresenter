@@ -38,6 +38,7 @@ function Welcome({ go }: { go: Go }): React.JSX.Element {
     <div className="ob-page ob-center">
       <Logo />
       <h1>Welcome to SimPresenter</h1>
+      <p className="ob-by">by IAKTECH</p>
       <p className="ob-lead">Lyrics, scripture, presentations, videos and timers for your services, on every screen in the building and on your livestream.</p>
       <div className="ob-features">
         <span>🎵 Songs</span>

@@ -2600,3 +2600,11 @@ input[type='color'] {
 .ob-phone .ob-link {
   justify-self: start;
 }
+
+.ob-by {
+  margin: -4px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

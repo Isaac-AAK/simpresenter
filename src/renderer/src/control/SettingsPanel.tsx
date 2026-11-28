@@ -173,6 +173,7 @@ function About(): React.JSX.Element {
       <p>
         <b>SimPresenter</b> version {__APP_VERSION__}
       </p>
+      <p>© 2026 IAKTECH. All rights reserved.</p>
       <p className="hint">
         Keys: → ↓ Space Page Down next slide · ← ↑ Page Up previous · F1 clear text · F2 clear background · F3 clear all · Esc black · Ctrl+S
         save service · Ctrl+O open service. In the Songs and Bible tabs, just start typing to search.
