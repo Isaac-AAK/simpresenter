@@ -5,6 +5,7 @@
  * From the main process:  find | receive {routes} | addConsumer {every, role} + port | send {name, width, height, rgba}
  * To the main process:    sources {list} | status {text} | problem {text} (logged; NDI keeps working)
  * To consumers (windows): frame {source, width, height, fourcc, stride, data}
+ *                         | audio {kind:'audio', source, sampleRate, channels, samples, stride, data} (float32, one plane per channel)
  */
 import koffi from 'koffi'
 import { join } from 'node:path'
@@ -12,12 +13,14 @@ import type { MessagePortMain } from 'electron'
 
 /** Which window shows what: the audience background and the LED wall can each show a different source. */
 type Role = 'audience' | 'led' | 'all'
-type Routes = Record<Exclude<Role, 'all'>, string | null>
+type Screen = Exclude<Role, 'all'>
+/** Which source each screen shows, and whether that screen plays the source's sound. */
+type Routes = Record<Screen, string | null> & { sound: Record<Screen, boolean> }
 
 type Msg =
   | { type: 'find' }
   | { type: 'receive'; routes: Routes }
-  | { type: 'addConsumer'; every: number; role: Role }
+  | { type: 'addConsumer'; every: number; role: Role; audio: boolean }
   | { type: 'send'; name: string; width: number; height: number; data: Uint8Array; alpha?: boolean }
   | { type: 'stopSend'; name: string }
 
@@ -62,6 +65,16 @@ koffi.struct('NDIlib_video_frame_v2_t', {
   p_metadata: 'void *',
   timestamp: 'int64_t'
 })
+koffi.struct('NDIlib_audio_frame_v2_t', {
+  sample_rate: 'int',
+  no_channels: 'int',
+  no_samples: 'int',
+  timecode: 'int64_t',
+  p_data: 'void *',
+  channel_stride_in_bytes: 'int',
+  p_metadata: 'void *',
+  timestamp: 'int64_t'
+})
 koffi.struct('NDIlib_send_create_t', { p_ndi_name: 'const char *', p_groups: 'const char *', clock_video: 'bool', clock_audio: 'bool' })
 
 const ndi = {
@@ -71,15 +84,17 @@ const ndi = {
   recvCreate: lib.func('void *NDIlib_recv_create_v3(const NDIlib_recv_create_v3_t *settings)'),
   recvDestroy: lib.func('void NDIlib_recv_destroy(void *recv)'),
   recvCapture: lib.func(
-    'int NDIlib_recv_capture_v2(void *recv, _Out_ NDIlib_video_frame_v2_t *video, void *audio, void *meta, uint32_t timeout_ms)'
+    'int NDIlib_recv_capture_v2(void *recv, _Out_ NDIlib_video_frame_v2_t *video, _Out_ NDIlib_audio_frame_v2_t *audio, void *meta, uint32_t timeout_ms)'
   ),
   recvFreeVideo: lib.func('void NDIlib_recv_free_video_v2(void *recv, const NDIlib_video_frame_v2_t *video)'),
+  recvFreeAudio: lib.func('void NDIlib_recv_free_audio_v2(void *recv, const NDIlib_audio_frame_v2_t *audio)'),
   sendCreate: lib.func('void *NDIlib_send_create(const NDIlib_send_create_t *settings)'),
   sendVideo: lib.func('void NDIlib_send_send_video_v2(void *sender, const NDIlib_video_frame_v2_t *video)'),
   sendDestroy: lib.func('void NDIlib_send_destroy(void *sender)')
 }
 
 const FRAME_VIDEO = 1
+const FRAME_AUDIO = 2
 const COLOR_UYVY_BGRA = 1 // UYVY when there's no alpha, BGRA when there is: half the bytes of BGRA for camera feeds
 const BANDWIDTH_HIGHEST = 100
 const FOURCC_BGRA = 0x41524742
@@ -110,13 +125,15 @@ setInterval(findSources, 2000)
 interface Consumer {
   port: MessagePortMain
   role: Role
+  /** A screen that plays sound (not the control-window preview, nor the hidden windows that render NDI outputs). */
+  audio: boolean
   /** Minimum ms between frames (the control-window preview doesn't need every frame). */
   gapMs: number
   /** Last frame time per source. */
   last: Map<string, number>
 }
 const consumers = new Set<Consumer>()
-let routes: Routes = { audience: null, led: null }
+let routes: Routes = { audience: null, led: null, sound: { audience: false, led: false } }
 
 interface Receiver {
   handle: unknown
@@ -128,10 +145,15 @@ function wants(c: Consumer, source: string): boolean {
   return c.role === 'all' ? routes.audience === source || routes.led === source : routes[c.role] === source
 }
 
+function hears(c: Consumer, source: string): boolean {
+  return c.audio && c.role !== 'all' && routes[c.role] === source && routes.sound[c.role]
+}
+
 function capture(source: string, r: Receiver): void {
   if (r.stopped) return
   const frame = {} as Record<string, unknown>
-  ndi.recvCapture.async(r.handle, frame, null, null, 500, (err: unknown, kind: number) => {
+  const audio = {} as Record<string, unknown>
+  ndi.recvCapture.async(r.handle, frame, audio, null, 500, (err: unknown, kind: number) => {
     if (r.stopped) {
       // Receiver was stopped while we waited; it's destroyed shortly, nothing to free.
       return
@@ -150,6 +172,17 @@ function capture(source: string, r: Receiver): void {
         c.last.set(source, now)
         c.port.postMessage({ source, width: frame.xres, height, fourcc: frame.FourCC, stride, data })
       }
+    }
+    if (!err && kind === FRAME_AUDIO) {
+      const listeners = [...consumers].filter((c) => hears(c, source))
+      if (listeners.length) {
+        const channels = audio.no_channels as number
+        const stride = audio.channel_stride_in_bytes as number
+        const data = koffi.decode(audio.p_data, 'uint8_t', channels * stride) as Uint8Array
+        const msg = { kind: 'audio', source, sampleRate: audio.sample_rate, channels, samples: audio.no_samples, stride, data }
+        for (const c of listeners) c.port.postMessage(msg)
+      }
+      ndi.recvFreeAudio(r.handle, audio)
     }
     setImmediate(() => capture(source, r))
   })
@@ -289,7 +322,7 @@ parent.on('message', (e: Electron.MessageEvent) => {
     case 'addConsumer': {
       const port = e.ports[0]
       if (!port) return
-      const c: Consumer = { port, role: m.role, gapMs: m.every > 1 ? 120 : 0, last: new Map() }
+      const c: Consumer = { port, role: m.role, audio: !!m.audio, gapMs: m.every > 1 ? 120 : 0, last: new Map() }
       consumers.add(c)
       port.on('close', () => consumers.delete(c))
       port.start()

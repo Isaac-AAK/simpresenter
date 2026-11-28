@@ -145,8 +145,13 @@ export function defaultState(): ShowState {
     lowerThird: DEFAULT_LOWER_THIRD,
     outputs: { audience: { kind: 'window' }, stage: { kind: 'window' }, led: { kind: 'off' }, lower: { kind: 'off' } },
     lan: { enabled: false, port: 4316, pin: newPin() },
-    ndi: { send: { audience: false, stage: false, led: false, lower: false }, alpha: false },
-    listen: { enabled: false, autoLive: false },
+    ndi: {
+      send: { audience: false, stage: false, led: false, lower: false },
+      alpha: false,
+      sound: { audience: false, led: false },
+      volume: { audience: 1, led: 1 }
+    },
+    listen: { enabled: false, autoLive: false, deviceId: '', deviceLabel: '' },
     displays: [],
     lanUrls: [],
     lanStatus: '',
@@ -394,7 +399,16 @@ export function reduce(state: ShowState, action: Action): ShowState {
     case 'clearHeard':
       return { ...state, heard: [] }
     case 'ndiSettings':
-      return { ...state, ndi: { ...state.ndi, ...action.patch, send: { ...state.ndi.send, ...action.patch.send } } }
+      return {
+        ...state,
+        ndi: {
+          ...state.ndi,
+          ...action.patch,
+          send: { ...state.ndi.send, ...action.patch.send },
+          sound: { ...state.ndi.sound, ...action.patch.sound },
+          volume: { ...state.ndi.volume, ...action.patch.volume }
+        }
+      }
     default:
       return state
   }
@@ -455,7 +469,13 @@ export class StateStore {
       led: { ...base.led, ...saved.led, live: null, ndiSource: null },
       lowerThird: { ...base.lowerThird, ...saved.lowerThird },
       lan: { ...base.lan, ...saved.lan },
-      ndi: { ...base.ndi, ...saved.ndi, send: { ...base.ndi.send, ...saved.ndi?.send } },
+      ndi: {
+        ...base.ndi,
+        ...saved.ndi,
+        send: { ...base.ndi.send, ...saved.ndi?.send },
+        sound: { ...base.ndi.sound, ...saved.ndi?.sound },
+        volume: { ...base.ndi.volume, ...saved.ndi?.volume }
+      },
       listen: { ...base.listen, ...saved.listen, enabled: false },
       // Start every session safe: nothing live, not black.
       live: base.live,

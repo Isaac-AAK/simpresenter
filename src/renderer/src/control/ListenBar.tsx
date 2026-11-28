@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { HeardVerse, ShowState } from '../../../shared/types'
 import { dispatch } from '../common/show'
 import { useNow } from '../common/useNow'
+import { onCapture, useInputs } from './listenInput'
 import { openInBibleTab, putScriptureLive } from './scripture'
 
 function ago(ms: number): string {
@@ -10,10 +11,12 @@ function ago(ms: number): string {
   return `${Math.floor(s / 60)}m`
 }
 
-/** Microphone level while listening, so the operator can see it hears the preacher. */
+/** Input level while listening, so the operator can see it hears the preacher. */
 function LevelMeter({ on }: { on: boolean }): React.JSX.Element {
   const [level, setLevel] = useState(0)
+  // The Windows default input reports its level from the speech helper; a chosen input from the capture here.
   useEffect(() => window.stage.onListenLevel(setLevel), [])
+  useEffect(() => onCapture((e) => 'level' in e && setLevel(e.level)), [])
   return (
     <span className="listen-meter" title="Microphone level">
       <span style={{ width: `${on ? Math.min(100, level) : 0}%` }} />
@@ -29,6 +32,10 @@ export function ListenBar({ state }: { state: ShowState }): React.JSX.Element {
   const { listen, listenStatus, heard } = state
   const now = useNow(5000)
   const [error, setError] = useState('')
+  const [inputError, setInputError] = useState('')
+  useEffect(() => onCapture((e) => 'error' in e && setInputError(e.error)), [])
+  const inputs = useInputs()
+  const missing = !!listen.deviceId && inputs.length > 0 && !inputs.some((d) => d.deviceId === listen.deviceId)
   const listening = listen.enabled && listenStatus === 'listening'
   const problem = listenStatus && listenStatus !== 'listening' && listenStatus !== 'Starting…' ? listenStatus : ''
 
@@ -59,6 +66,24 @@ export function ListenBar({ state }: { state: ShowState }): React.JSX.Element {
       >
         {listen.enabled ? '● Listening' : '🎙 Listen'}
       </button>
+      <select
+        className="listen-input"
+        title="What to listen to: the preacher's microphone, or the sound desk's feed"
+        value={listen.deviceId}
+        onChange={(e) => {
+          setInputError('')
+          const d = inputs.find((x) => x.deviceId === e.target.value)
+          dispatch({ type: 'listenSettings', patch: { deviceId: d?.deviceId ?? '', deviceLabel: d?.label ?? '' } })
+        }}
+      >
+        <option value="">Windows default input</option>
+        {inputs.map((d) => (
+          <option key={d.deviceId} value={d.deviceId}>
+            {d.label}
+          </option>
+        ))}
+        {missing && <option value={listen.deviceId}>{listen.deviceLabel || 'Chosen input'} (not connected)</option>}
+      </select>
       <LevelMeter on={listen.enabled} />
       <label className="inline" title="Put a clearly heard verse live straight away. Unclear ones and whole chapters still wait for a click.">
         <input type="checkbox" checked={listen.autoLive} onChange={(e) => dispatch({ type: 'listenSettings', patch: { autoLive: e.target.checked } })} />
@@ -87,7 +112,7 @@ export function ListenBar({ state }: { state: ShowState }): React.JSX.Element {
           Clear
         </button>
       )}
-      {(problem || error) && <span className="warn-text">{problem || error}</span>}
+      {(problem || error || (listen.enabled && inputError)) && <span className="warn-text">{problem || error || inputError}</span>}
     </div>
   )
 }
@@ -100,7 +125,7 @@ export function useAutoLive(state: ShowState | null): void {
   const seen = useRef<string | null | undefined>(undefined)
   const heard = state?.heard
   useEffect(() => {
-    if (!state) return
+    if (!state?.heard) return
     const newest = state.heard[0]
     if (seen.current === undefined) {
       seen.current = newest?.id ?? null
@@ -108,6 +133,6 @@ export function useAutoLive(state: ShowState | null): void {
     }
     if (!newest || newest.id === seen.current) return
     seen.current = newest.id
-    if (state.listen.autoLive && newest.sure) void putScriptureLive(newest.label)
+    if (state.listen?.autoLive && newest.sure) void putScriptureLive(newest.label)
   }, [heard]) // eslint-disable-line react-hooks/exhaustive-deps
 }

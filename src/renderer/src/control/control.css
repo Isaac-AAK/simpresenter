@@ -1603,3 +1603,31 @@ input[type='color'] {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Sound for NDI sources (Media / LED tab) */
+.ndi-sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 0 12px 10px;
+}
+
+.ndi-sound-screen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ndi-sound-screen input[type='range'] {
+  width: 90px;
+}
+
+.ndi-sound .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.listen-input {
+  max-width: 220px;
+}

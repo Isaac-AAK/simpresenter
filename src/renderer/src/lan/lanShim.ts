@@ -80,7 +80,8 @@ const api: StageApi = {
   backupData: notAvailable,
   showDataFolder: () => {},
   refreshNdiSources: () => {},
-  onListenLevel: () => () => {}
+  onListenLevel: () => () => {},
+  sendListenAudio: () => {}
 }
 
 window.stage = api

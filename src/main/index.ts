@@ -198,6 +198,7 @@ void app.whenReady().then(() => {
   ipcMain.on('data:showFolder', () => shell.showItemInFolder(dbPath()))
 
   ipcMain.on('ndi:refresh', () => ndi.refreshSources())
+  ipcMain.on('listen:audio', (_e, pcm: unknown) => listener.feed(pcm))
 
   // The control window is the app: closing it closes the outputs and quits.
   control.on('closed', () => {

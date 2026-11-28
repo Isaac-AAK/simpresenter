@@ -1,6 +1,6 @@
 import { mediaUrl, type ShowState } from '../../../shared/types'
 import { Crossfade } from '../common/Crossfade'
-import { NdiVideo } from '../common/NdiVideo'
+import { NdiAudio, NdiVideo } from '../common/NdiVideo'
 import { OutputFrame } from '../common/OutputFrame'
 import { SlideLayer } from './AudienceView'
 import { SyncedVideo } from '../common/SyncedVideo'
@@ -16,7 +16,10 @@ export function LedView({ state, preview = false }: { state: ShowState; preview?
     <div className="led">
       <Crossfade contentKey={ndi ? `ndi:${ndi}` : (media?.id ?? 'none')} ms={state.theme.transitionMs} transition={state.theme.transition}>
         {ndi ? (
-          <NdiVideo source={ndi} fit={led.fit} />
+          <>
+            <NdiVideo source={ndi} fit={led.fit} />
+            {!preview && state.ndi.sound.led && <NdiAudio source={ndi} volume={state.ndi.volume.led} />}
+          </>
         ) : media && live ? (
           media.kind === 'image' ? (
             <img className="fill" style={{ objectFit: led.fit, width: '100%', height: '100%' }} src={mediaUrl(media.id)} alt="" />

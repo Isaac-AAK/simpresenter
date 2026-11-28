@@ -6,6 +6,8 @@
  * "rejected" results are the recogniser's best guess when it wasn't sure; short references ("Psalm twenty three")
  * often land there, so they're passed on too (the app only ever suggests those, never puts them live by itself).
  * Environment: SP_GRAMMAR = SRGS grammar file; SP_WAV = a WAV file to read instead of the microphone (for testing);
+ * SP_STDIN = 1: read sound from standard input (16 kHz, 16-bit, mono PCM) instead of the default microphone, for a
+ * chosen input device that the app captures itself;
  * SP_PARENT = the app's process id: the script stops when the app is gone, so the microphone is never left listening.
  */
 export const SPEECH_SCRIPT = String.raw`
@@ -27,7 +29,34 @@ try {
   # Don't wait long for more words after a pause: references should appear quickly.
   $engine.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(400)
   $engine.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(600)
-  if ($env:SP_WAV) { $engine.SetInputToWaveFile($env:SP_WAV) } else { $engine.SetInputToDefaultAudioDevice() }
+  if ($env:SP_WAV) { $engine.SetInputToWaveFile($env:SP_WAV) }
+  elseif ($env:SP_STDIN) {
+    # The recogniser wants a seekable stream; a live pipe isn't. This wrapper says it is, and reports how far it has read.
+    Add-Type -TypeDefinition @'
+public class LiveInput : System.IO.Stream {
+  private readonly System.IO.Stream inner; private long read;
+  public LiveInput(System.IO.Stream inner) { this.inner = inner; }
+  public override bool CanRead { get { return true; } }
+  public override bool CanSeek { get { return true; } }
+  public override bool CanWrite { get { return false; } }
+  public override long Length { get { return long.MaxValue; } }
+  public override long Position { get { return read; } set { } }
+  public override void Flush() { }
+  public override long Seek(long offset, System.IO.SeekOrigin origin) { return read; }
+  public override void SetLength(long value) { }
+  public override void Write(byte[] buffer, int offset, int count) { throw new System.NotSupportedException(); }
+  // The recogniser takes a short read as the end of the sound, so wait until the whole request is filled.
+  public override int Read(byte[] buffer, int offset, int count) {
+    int total = 0;
+    while (total < count) { int n = inner.Read(buffer, offset + total, count - total); if (n <= 0) break; total += n; }
+    read += total; return total;
+  }
+}
+'@
+    $format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+    $engine.SetInputToAudioStream((New-Object LiveInput([Console]::OpenStandardInput())), $format)
+  }
+  else { $engine.SetInputToDefaultAudioDevice() }
 } catch {
   Out-Json @{ type = 'error'; text = "Couldn't start listening: $($_.Exception.Message)" }
   exit 2

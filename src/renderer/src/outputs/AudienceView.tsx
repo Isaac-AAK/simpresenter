@@ -4,7 +4,7 @@ import { currentSlide } from '../../../shared/slides'
 import { CameraVideo } from '../common/CameraVideo'
 import { Crossfade } from '../common/Crossfade'
 import { FitText } from '../common/FitText'
-import { NdiVideo } from '../common/NdiVideo'
+import { NdiAudio, NdiVideo } from '../common/NdiVideo'
 import { SyncedVideo } from '../common/SyncedVideo'
 
 function backgroundKey(bg: Background): string {
@@ -43,7 +43,13 @@ function BackgroundLayer({ state, preview }: { state: ShowState; preview: boolea
       // The preview doesn't open the camera too: some capture cards only allow one user at a time.
       return preview ? <div className="fill source-placeholder">📷 {bg.label}</div> : <CameraVideo deviceId={bg.deviceId} />
     case 'ndi':
-      return <NdiVideo source={bg.source} />
+      return (
+        <>
+          <NdiVideo source={bg.source} />
+          {/* Sound plays on the screen itself, not in the control-window preview. */}
+          {!preview && state.ndi.sound.audience && <NdiAudio source={bg.source} volume={state.ndi.volume.audience} />}
+        </>
+      )
   }
 }
 

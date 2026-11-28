@@ -218,6 +218,10 @@ export interface NdiSettings {
   send: Record<OutputName, boolean>
   /** Send the audience output with a transparent background (key + fill for vMix/OBS). */
   alpha: boolean
+  /** Play the sound of the NDI source shown on each screen (off by default: the sound desk often has it already). */
+  sound: { audience: boolean; led: boolean }
+  /** 0..1 */
+  volume: { audience: number; led: number }
 }
 
 // ---------------------------------------------------------------- show state
@@ -274,6 +278,10 @@ export interface ListenSettings {
   enabled: boolean
   /** Put a clearly heard verse live straight away, instead of waiting for the operator to click it. */
   autoLive: boolean
+  /** Sound input to listen to (a browser device id); empty = the Windows default recording device. */
+  deviceId: string
+  /** Its name, to show while the device is unplugged. */
+  deviceLabel: string
 }
 
 export interface HeardVerse {
@@ -445,6 +453,8 @@ export interface StageApi {
   refreshNdiSources(): void
   /** Microphone level (0-100) while listening for Bible references. Returns an unsubscribe function. */
   onListenLevel(cb: (level: number) => void): () => void
+  /** Sound from the chosen listening input: 16 kHz, 16-bit, mono PCM. */
+  sendListenAudio(pcm: ArrayBuffer): void
 }
 
 // ---------------------------------------------------------------- helpers

@@ -26,6 +26,7 @@ const api: StageApi = {
   backupData: () => ipcRenderer.invoke('data:backup'),
   showDataFolder: () => ipcRenderer.send('data:showFolder'),
   refreshNdiSources: () => ipcRenderer.send('ndi:refresh'),
+  sendListenAudio: (pcm) => ipcRenderer.send('listen:audio', pcm),
   onListenLevel: (cb) => {
     const listener = (_e: IpcRendererEvent, level: number): void => cb(level)
     ipcRenderer.on('listen:level', listener)

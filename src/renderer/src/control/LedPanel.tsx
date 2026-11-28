@@ -253,7 +253,44 @@ function NdiSources({ state }: { state: ShowState }): React.JSX.Element {
           })}
         </ul>
       )}
+      {ready && <NdiSound state={state} />}
     </>
+  )
+}
+
+/** Sound on/off and volume for the NDI source on each screen. */
+function NdiSound({ state }: { state: ShowState }): React.JSX.Element {
+  const { sound, volume } = state.ndi
+  const screens = [
+    { key: 'audience' as const, label: 'Audience screen' },
+    { key: 'led' as const, label: 'LED wall' }
+  ]
+  return (
+    <div className="ndi-sound">
+      <span className="muted">Sound:</span>
+      {screens.map(({ key, label }) => (
+        <span key={key} className="ndi-sound-screen">
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={sound[key]}
+              onChange={(e) => dispatch({ type: 'ndiSettings', patch: { sound: { ...sound, [key]: e.target.checked } } })}
+            />
+            {label}
+          </label>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            title={`${label} volume`}
+            disabled={!sound[key]}
+            value={Math.round(volume[key] * 100)}
+            onChange={(e) => dispatch({ type: 'ndiSettings', patch: { volume: { ...volume, [key]: Number(e.target.value) / 100 } } })}
+          />
+        </span>
+      ))}
+      <span className="hint">Off unless ticked: if the sound desk already gets this source, it would play twice.</span>
+    </div>
   )
 }
 

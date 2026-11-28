@@ -44,16 +44,31 @@ export class SpeechListener {
   private last: { ref: ParsedRef; at: number } | null = null
   private failures: number[] = []
   private stopping = false
+  /** The input the running helper listens to: '' = the Windows default device, otherwise a device the control window captures. */
+  private input: string | null = null
 
   constructor(private store: StateStore) {}
 
   sync(state: ShowState): void {
-    if (state.listen.enabled && !this.child) this.start()
-    if (!state.listen.enabled && this.child) this.stop()
+    const { enabled, deviceId } = state.listen
+    // A different input: start again on the new one.
+    if (enabled && this.child && this.input !== deviceId) this.stop()
+    if (enabled && !this.child) this.start(deviceId)
+    if (!enabled && this.child) this.stop()
   }
 
-  private start(): void {
+  /** Sound from the chosen input, captured by the control window (16 kHz, 16-bit, mono PCM). */
+  feed(pcm: unknown): void {
+    const stdin = this.child?.stdin
+    if (!this.input || !stdin || stdin.destroyed) return
+    // Over IPC it arrives as an ArrayBuffer or a typed array, depending on the Electron version.
+    const buf = pcm instanceof ArrayBuffer ? Buffer.from(pcm) : ArrayBuffer.isView(pcm) ? Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength) : null
+    if (buf && buf.length <= 64_000) stdin.write(buf)
+  }
+
+  private start(deviceId: string): void {
     this.stopping = false
+    this.input = deviceId
     if (!this.files) {
       const dir = app.getPath('temp')
       this.files = { grammar: join(dir, 'simpresenter-bible-grammar.xml'), script: join(dir, 'simpresenter-listen.ps1') }
@@ -62,10 +77,11 @@ export class SpeechListener {
       writeFileSync(this.files.script, '\ufeff' + SPEECH_SCRIPT, 'utf8')
     }
     const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', this.files.script], {
-      env: { ...process.env, SP_GRAMMAR: this.files.grammar, SP_PARENT: String(process.pid) },
+      env: { ...process.env, SP_GRAMMAR: this.files.grammar, SP_PARENT: String(process.pid), ...(deviceId ? { SP_STDIN: '1' } : {}) },
       windowsHide: true
     })
     this.child = child
+    child.stdin?.on('error', () => {}) // writes racing the helper's exit
     this.store.patch({ listenStatus: 'Starting…' })
 
     let stderr = ''
@@ -119,6 +135,7 @@ export class SpeechListener {
     this.stopping = true
     const child = this.child
     this.child = null
+    this.input = null
     child?.kill()
     this.sendLevel(0)
     if (this.store.get().listenStatus) this.store.patch({ listenStatus: '' })

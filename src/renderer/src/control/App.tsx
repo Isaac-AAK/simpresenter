@@ -12,6 +12,7 @@ import { SongsPanel } from './SongsPanel'
 import { StageLayoutEditor } from './StageLayoutEditor'
 import { Toolbar } from './Toolbar'
 import { useAutoLive } from './ListenBar'
+import { useListenCapture } from './listenInput'
 
 type Tab = 'slides' | 'songs' | 'bible' | 'led' | 'layout' | 'settings'
 
@@ -62,6 +63,7 @@ export function App(): React.JSX.Element {
   const [notice, setNotice] = useState<string | null>(null)
   useShortcuts(setNotice)
   useAutoLive(state)
+  useListenCapture(state)
 
   useEffect(() => {
     if (!notice) return
