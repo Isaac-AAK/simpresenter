@@ -1531,3 +1531,75 @@ input[type='color'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Listening for Bible references (Bible tab) */
+.listen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.listen-bar.on {
+  border-color: #2fa36a;
+}
+
+.listen-bar > button.on {
+  background: #1f7a4d;
+  border-color: #2fa36a;
+  color: #fff;
+}
+
+.listen-meter {
+  width: 60px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+  flex: none;
+}
+
+.listen-meter span {
+  display: block;
+  height: 100%;
+  background: #2fa36a;
+  transition: width 0.15s linear;
+}
+
+.heard-list {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.heard {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.heard.unsure {
+  border-style: dashed;
+  font-weight: 400;
+}
+
+.heard.live {
+  border-color: var(--live);
+  color: #fff;
+}
+
+.heard-age {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}

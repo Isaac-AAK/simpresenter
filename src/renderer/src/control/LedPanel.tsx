@@ -307,6 +307,14 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
               <option value="fill">Stretch</option>
             </select>
           </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={!!led.showText}
+              onChange={(e) => dispatch({ type: 'ledSettings', patch: { showText: e.target.checked } })}
+            />
+            Show slide text (scripture, songs) on the wall
+          </label>
           <p className="hint">Use your LED processor's input resolution. Choose the LED output screen in the top bar.</p>
         </div>
       </div>

@@ -146,11 +146,14 @@ export function defaultState(): ShowState {
     outputs: { audience: { kind: 'window' }, stage: { kind: 'window' }, led: { kind: 'off' }, lower: { kind: 'off' } },
     lan: { enabled: false, port: 4316, pin: newPin() },
     ndi: { send: { audience: false, stage: false, led: false, lower: false }, alpha: false },
+    listen: { enabled: false, autoLive: false },
     displays: [],
     lanUrls: [],
     lanStatus: '',
     ndiSources: [],
-    ndiStatus: ''
+    ndiStatus: '',
+    listenStatus: '',
+    heard: []
   }
 }
 
@@ -386,6 +389,10 @@ export function reduce(state: ShowState, action: Action): ShowState {
       if (patch.pin !== undefined) patch.pin = patch.pin === 'new' ? newPin() : patch.pin.replace(/\D/g, '').slice(0, 8) || state.lan.pin
       return { ...state, lan: { ...state.lan, ...patch } }
     }
+    case 'listenSettings':
+      return { ...state, listen: { ...state.listen, ...action.patch } }
+    case 'clearHeard':
+      return { ...state, heard: [] }
     case 'ndiSettings':
       return { ...state, ndi: { ...state.ndi, ...action.patch, send: { ...state.ndi.send, ...action.patch.send } } }
     default:
@@ -449,6 +456,7 @@ export class StateStore {
       lowerThird: { ...base.lowerThird, ...saved.lowerThird },
       lan: { ...base.lan, ...saved.lan },
       ndi: { ...base.ndi, ...saved.ndi, send: { ...base.ndi.send, ...saved.ndi?.send } },
+      listen: { ...base.listen, ...saved.listen, enabled: false },
       // Start every session safe: nothing live, not black.
       live: base.live,
       textCleared: false,
@@ -459,7 +467,9 @@ export class StateStore {
       lanUrls: [],
       lanStatus: '',
       ndiSources: [],
-      ndiStatus: ''
+      ndiStatus: '',
+      listenStatus: '',
+      heard: []
     }
   }
 

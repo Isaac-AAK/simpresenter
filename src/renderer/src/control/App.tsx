@@ -11,6 +11,7 @@ import { SidePanel } from './SidePanel'
 import { SongsPanel } from './SongsPanel'
 import { StageLayoutEditor } from './StageLayoutEditor'
 import { Toolbar } from './Toolbar'
+import { useAutoLive } from './ListenBar'
 
 type Tab = 'slides' | 'songs' | 'bible' | 'led' | 'layout' | 'settings'
 
@@ -60,6 +61,7 @@ export function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('slides')
   const [notice, setNotice] = useState<string | null>(null)
   useShortcuts(setNotice)
+  useAutoLive(state)
 
   useEffect(() => {
     if (!notice) return

@@ -55,8 +55,8 @@ interface Props {
   alpha?: boolean
 }
 
-/** What the audience sees: background → slide (text or picture) → black-out, on a 1920×1080 canvas. */
-export function AudienceView({ state, preview = false, alpha = false }: Props): React.JSX.Element {
+/** The live slide (text with footer, or a picture) with its transitions, on a 1920×1080 canvas. Also used on the LED wall. */
+export function SlideLayer({ state, alpha = false }: { state: ShowState; alpha?: boolean }): React.JSX.Element {
   const { theme } = state
   const ref = state.textCleared ? null : currentSlide(state)
   const slide = ref?.slide
@@ -86,13 +86,7 @@ export function AudienceView({ state, preview = false, alpha = false }: Props): 
   const slideKey = ref ? `${ref.item.id}:${ref.index}:${slide?.text}:${slide?.image}` : 'none'
 
   return (
-    <div className="audience">
-      {!alpha && (
-        <Crossfade contentKey={state.backgroundCleared ? 'none' : backgroundKey(state.background)} ms={theme.transitionMs} transition={theme.transition}>
-          {state.backgroundCleared ? null : <BackgroundLayer state={state} preview={preview} />}
-        </Crossfade>
-      )}
-      <Crossfade contentKey={slideKey} ms={theme.transitionMs} transition={theme.transition}>
+    <Crossfade contentKey={slideKey} ms={theme.transitionMs} transition={theme.transition}>
         {slide?.image ? (
           <img className="fill" style={{ objectFit: 'contain', width: '100%', height: '100%', background: alpha ? 'transparent' : '#000' }} src={mediaUrl(slide.image)} alt="" />
         ) : slide ? (
@@ -105,7 +99,21 @@ export function AudienceView({ state, preview = false, alpha = false }: Props): 
             )}
           </>
         ) : null}
-      </Crossfade>
+    </Crossfade>
+  )
+}
+
+/** What the audience sees: background → slide (text or picture) → black-out, on a 1920×1080 canvas. */
+export function AudienceView({ state, preview = false, alpha = false }: Props): React.JSX.Element {
+  const { theme } = state
+  return (
+    <div className="audience">
+      {!alpha && (
+        <Crossfade contentKey={state.backgroundCleared ? 'none' : backgroundKey(state.background)} ms={theme.transitionMs} transition={theme.transition}>
+          {state.backgroundCleared ? null : <BackgroundLayer state={state} preview={preview} />}
+        </Crossfade>
+      )}
+      <SlideLayer state={state} alpha={alpha} />
       <div className="fill black-out" style={{ opacity: state.black ? 1 : 0, transitionDuration: `${theme.transitionMs}ms` }} />
     </div>
   )

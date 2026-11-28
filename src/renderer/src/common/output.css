@@ -443,3 +443,9 @@ html.alpha .frame {
   background: #2a1517;
   color: #ffd6d6;
 }
+
+/* A canvas laid over other content (slide text on the LED wall). */
+.frame-host.see-through,
+.frame-host.see-through > .frame {
+  background: transparent;
+}

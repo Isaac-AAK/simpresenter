@@ -128,6 +128,8 @@ export interface LedWall {
   live: LedPlayback | null
   /** An NDI source from another app shown on the wall instead of a picture or video. */
   ndiSource?: string | null
+  /** Show the live slide's text (scripture, songs) over the wall's picture, like the audience screen. */
+  showText?: boolean
 }
 
 export type Background =
@@ -250,6 +252,7 @@ export interface ShowState {
   outputs: Record<OutputName, OutputMode>
   lan: LanSettings
   ndi: NdiSettings
+  listen: ListenSettings
 
   // Runtime only (never saved):
   displays: DisplayInfo[]
@@ -257,9 +260,32 @@ export interface ShowState {
   lanStatus: string
   ndiSources: string[]
   ndiStatus: string
+  /** "listening", or why listening stopped; empty when off. */
+  listenStatus: string
+  /** Bible references heard while listening, newest first. */
+  heard: HeardVerse[]
 }
 
-export const RUNTIME_KEYS = ['displays', 'lanUrls', 'lanStatus', 'ndiSources', 'ndiStatus'] as const
+export const RUNTIME_KEYS = ['displays', 'lanUrls', 'lanStatus', 'ndiSources', 'ndiStatus', 'listenStatus', 'heard'] as const
+
+/** Listening to the preacher for Bible references (Windows speech recognition, offline). */
+export interface ListenSettings {
+  /** Listening now. Always off when the app starts, so the microphone never turns on by itself. */
+  enabled: boolean
+  /** Put a clearly heard verse live straight away, instead of waiting for the operator to click it. */
+  autoLive: boolean
+}
+
+export interface HeardVerse {
+  id: string
+  /** English reference, e.g. "John 3:16-18" or "Psalms 23". */
+  label: string
+  /** Epoch ms. */
+  at: number
+  confidence: number
+  /** Heard clearly, with a verse number: safe to put live automatically. */
+  sure: boolean
+}
 
 export type ItemPatch = Partial<Pick<Item, 'title' | 'text' | 'footer' | 'arrangement' | 'kind'>>
 
@@ -316,6 +342,8 @@ export type Action =
   | { type: 'lowerThird'; patch: Partial<LowerThird> }
   | { type: 'lanSettings'; patch: Partial<LanSettings> }
   | { type: 'ndiSettings'; patch: Partial<NdiSettings> }
+  | { type: 'listenSettings'; patch: Partial<ListenSettings> }
+  | { type: 'clearHeard' }
 
 /** Actions the phone remote may send (it can run the show but not edit or delete anything). */
 export const REMOTE_ACTIONS: Action['type'][] = [
@@ -415,6 +443,8 @@ export interface StageApi {
   backupData(): Promise<string | null>
   showDataFolder(): void
   refreshNdiSources(): void
+  /** Microphone level (0-100) while listening for Bible references. Returns an unsubscribe function. */
+  onListenLevel(cb: (level: number) => void): () => void
 }
 
 // ---------------------------------------------------------------- helpers

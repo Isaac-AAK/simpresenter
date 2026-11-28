@@ -11,6 +11,7 @@ import { serveFile } from './media'
 import { NdiManager } from './ndi'
 import { importSlides, openService, openServiceFile, saveService } from './service'
 import { SongLibrary } from './songLibrary'
+import { SpeechListener } from './speech'
 import { StateStore } from './state'
 import { OutputManager, createWindow, identifyDisplays } from './windows'
 
@@ -89,6 +90,7 @@ void app.whenReady().then(() => {
   const outputs = new OutputManager(store)
   const lan = new LanServer(store)
   const ndi = new NdiManager(store)
+  const listener = new SpeechListener(store)
 
   store.subscribe((state) => {
     for (const win of BrowserWindow.getAllWindows()) {
@@ -97,6 +99,7 @@ void app.whenReady().then(() => {
     outputs.sync(state)
     lan.sync(state)
     ndi.sync(state)
+    listener.sync(state)
   })
   lan.sync(store.get())
   ndi.sync(store.get())
@@ -200,6 +203,7 @@ void app.whenReady().then(() => {
   control.on('closed', () => {
     outputs.closeAll()
     ndi.stop()
+    listener.stop()
     lan.stop()
     app.quit()
   })

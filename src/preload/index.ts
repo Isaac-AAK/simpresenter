@@ -25,7 +25,12 @@ const api: StageApi = {
   dataStats: () => ipcRenderer.invoke('data:stats'),
   backupData: () => ipcRenderer.invoke('data:backup'),
   showDataFolder: () => ipcRenderer.send('data:showFolder'),
-  refreshNdiSources: () => ipcRenderer.send('ndi:refresh')
+  refreshNdiSources: () => ipcRenderer.send('ndi:refresh'),
+  onListenLevel: (cb) => {
+    const listener = (_e: IpcRendererEvent, level: number): void => cb(level)
+    ipcRenderer.on('listen:level', listener)
+    return () => ipcRenderer.removeListener('listen:level', listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('stage', api)

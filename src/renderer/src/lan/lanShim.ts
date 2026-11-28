@@ -79,7 +79,8 @@ const api: StageApi = {
   dataStats: notAvailable,
   backupData: notAvailable,
   showDataFolder: () => {},
-  refreshNdiSources: () => {}
+  refreshNdiSources: () => {},
+  onListenLevel: () => () => {}
 }
 
 window.stage = api
