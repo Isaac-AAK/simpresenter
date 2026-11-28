@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import type { ShowState } from '../../../shared/types'
 
 /*
- * The sound input for listening to the preacher. "Windows default" is read by the speech helper itself;
- * any other input is captured here (in the control window, which is always open), turned into the
- * 16 kHz 16-bit mono sound the Windows recogniser wants, and streamed to it through the main process.
+ * The sound input for listening to the preacher: captured here (in the control window, which is always open),
+ * turned into 16 kHz 16-bit mono sound and streamed through the main process to the speech helper.
  */
 
 export interface InputDevice {
@@ -59,22 +58,23 @@ export function useInputs(): InputDevice[] {
   return inputs
 }
 
-/** While listening to a chosen input, capture it and stream it to the speech helper. Lives in the control window's root. */
+/** While listening, capture the chosen input (or the Windows default) and stream it to the speech helper. Lives in the control window's root. */
 export function useListenCapture(state: ShowState | null): void {
-  const deviceId = state?.listen?.enabled ? state.listen.deviceId : ''
+  const enabled = !!state?.listen?.enabled
+  const deviceId = state?.listen?.deviceId ?? ''
   useEffect(() => {
-    if (!deviceId) return
+    if (!enabled) return
     let stopped = false
     let stream: MediaStream | null = null
     let ctx: AudioContext | null = null
     void (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          // The recogniser wants the plain voice: no processing meant for video calls.
-          audio: { deviceId: { exact: deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+          // The plain voice: no processing meant for video calls (the speech helper evens out the level itself).
+          audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
         })
       } catch (e) {
-        emit({ error: `Can't open the chosen input (${e instanceof Error ? e.name : 'error'}). Is it plugged in?` })
+        emit({ error: `Can't open the ${deviceId ? 'chosen' : 'Windows default'} input (${e instanceof Error ? e.name : 'error'}). Is it plugged in?` })
         return
       }
       if (stopped) {
@@ -110,5 +110,5 @@ export function useListenCapture(state: ShowState | null): void {
       emit({ level: 0 })
       emit({ error: '' }) // a problem with this input no longer applies
     }
-  }, [deviceId])
+  }, [enabled, deviceId])
 }

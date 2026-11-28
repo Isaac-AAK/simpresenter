@@ -1,9 +1,9 @@
 // Bible references as people say them ("John chapter three verse sixteen", "First Corinthians thirteen four to seven"):
-// the phrases the speech grammar listens for, and turning what was recognised back into a reference.
+// finding them in what the speech model heard.
 
 import { BOOK_NAMES, formatReference, type ParsedRef } from './bibleRef'
 
-// Not "one/two/three John": "turn to John" is heard as "two John".
+// Not "one/two/three John" in words: "turn to John" can be heard as "two John". ("2 John" in digits is fine.)
 const ORDINALS: Record<string, string[]> = {
   '1': ['first', '1st'],
   '2': ['second', '2nd'],
@@ -28,7 +28,7 @@ export const SPOKEN_BOOKS: Map<string, number> = (() => {
     const forms = [name, ...(EXTRA[name] ?? [])]
     for (const form of forms) {
       const m = /^([1-3]) (.+)$/.exec(form)
-      if (m) for (const o of ORDINALS[m[1]]) map.set(`${o} ${m[2]}`.toLowerCase(), i + 1)
+      if (m) for (const o of [m[1], ...ORDINALS[m[1]]]) map.set(`${o} ${m[2]}`.toLowerCase(), i + 1)
       else map.set(form.toLowerCase(), i + 1)
     }
   })
@@ -41,23 +41,6 @@ const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 
 
 /** The longest chapter (Psalm 119) has 176 verses; no chapter or verse number is higher. */
 export const MAX_NUMBER = 176
-
-function below100(n: number): string {
-  if (n < 10) return UNITS[n]
-  if (n < 20) return TEENS[n - 10]
-  return TENS[Math.floor(n / 10)] + (n % 10 ? ` ${UNITS[n % 10]}` : '')
-}
-
-/** Ways to say n (1-176): "sixteen", "one hundred nineteen", "one hundred and nineteen", "one nineteen". */
-export function numberPhrases(n: number): string[] {
-  if (n < 100) return [below100(n)]
-  const rest = n - 100
-  if (rest === 0) return ['one hundred', 'a hundred']
-  const forms = [`one hundred ${below100(rest)}`, `one hundred and ${below100(rest)}`, `a hundred and ${below100(rest)}`]
-  // "Psalm one nineteen". (Not "one oh five": it made "one nine" sound like 108.)
-  if (rest >= 10) forms.push(`one ${below100(rest)}`)
-  return forms
-}
 
 const WORD_VALUE = new Map<string, number>()
 UNITS.forEach((w, i) => w && WORD_VALUE.set(w, i))
@@ -126,90 +109,95 @@ export interface HeardRef extends ParsedRef {
   label: string
 }
 
-const tokens = (text: string): string[] =>
+/** Words that can sit between the numbers of a reference: "chapter 3 verse 16", "4 to 7", "5 and 6". */
+const LINKS = new Set(['chapter', 'chapters', 'verse', 'verses', 'vs', 'v', 'and', 'to', 'through', 'thru', 'till', 'until', 'colon', 'from'])
+
+export interface FoundRef extends HeardRef {
+  /** Where it was found, as a word position in the text (to tell a reference cut off at the end of what's heard so far). */
+  endWord: number
+  /** Words in the text. */
+  words: number
+  /** A "verse 31" on its own, read against a reference from earlier speech (not this text). */
+  fromContext?: boolean
+}
+
+/** Tokens of transcribed speech: "John 3:16-18," → john 3 16 18. "1st"/"2nd" stay as they are (they're book prefixes). */
+const writtenTokens = (text: string): string[] =>
   text
     .toLowerCase()
+    .replace(/(\d)\s*[:.–—-]\s*(?=\d)/g, '$1 ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
 
-/**
- * Find a Bible reference in recognised words, e.g. "turn with me to john chapter three verse sixteen".
- * "verse seventeen" on its own is read against `previous` (the last reference heard), if given.
- */
-export function readSpokenReference(text: string, previous?: ParsedRef | null): HeardRef | null {
-  const words = tokens(text)
-  // The longest book name that appears (so "first john" beats "john").
-  let best: { at: number; len: number; book: number } | null = null
-  for (let at = 0; at < words.length; at++) {
-    for (let len = Math.min(5, words.length - at); len >= 1; len--) {
-      const book = SPOKEN_BOOKS.get(words.slice(at, at + len).join(' '))
-      if (book && (!best || len > best.len)) best = { at, len, book }
-      if (book) break
-    }
+/** The numbers right after position `at`: only number words, digits and LINKS words, stopping at anything else. */
+function numbersAt(words: string[], at: number, hundredsShort: boolean): { nums: number[]; end: number } {
+  let end = at
+  while (end < words.length && (LINKS.has(words[end]) || WORD_VALUE.has(words[end]) || /^\d+$/.test(words[end]) || words[end] === 'hundred' || words[end] === 'a')) {
+    // "a" only counts in "a hundred"
+    if (words[end] === 'a' && words[end + 1] !== 'hundred') break
+    end++
   }
-  let ref: ParsedRef | null = null
-  if (best) {
-    const rest = words.slice(best.at + best.len)
-    const nums = readNumbers(rest, best.book === 19).filter((n) => n >= 1 && n <= MAX_NUMBER)
-    if (nums.length === 0) return null
-    const [chapter, verseStart, verseEnd] = nums
-    ref = { book: best.book, chapter }
-    if (verseStart !== undefined) {
-      ref.verseStart = verseStart
-      ref.verseEnd = verseEnd !== undefined && verseEnd > verseStart ? verseEnd : verseStart
-    }
-  } else if (previous) {
-    const at = words.findIndex((w) => w === 'verse' || w === 'verses')
-    if (at < 0) return null
-    // In Psalm 119 (the only chapter with verses over 100) "verse one nineteen" is 119, as in a full reference.
-    const psalm119 = previous.book === 19 && previous.chapter === 119
-    const nums = readNumbers(words.slice(at + 1), psalm119).filter((n) => n >= 1 && n <= MAX_NUMBER)
-    if (nums.length === 0) return null
-    const [verseStart, verseEnd] = nums
-    ref = { book: previous.book, chapter: previous.chapter, verseStart, verseEnd: verseEnd !== undefined && verseEnd > verseStart ? verseEnd : verseStart }
-  }
-  if (!ref) return null
-  return { ...ref, label: formatReference(ref.book, ref.chapter, ref.verseStart, ref.verseEnd) }
+  // Trailing link words ("Psalm 23 and the Lord…") aren't part of it.
+  while (end > at && LINKS.has(words[end - 1])) end--
+  const nums = readNumbers(words.slice(at, end), hundredsShort).filter((n) => n >= 1 && n <= MAX_NUMBER)
+  return { nums, end }
 }
 
-const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-
 /**
- * SRGS grammar for Windows speech recognition: a reference anywhere in what's said
- * (the GARBAGE rule soaks up the rest of the sentence), or "verse N" on its own.
+ * Every Bible reference in transcribed speech, in order: "turn to John 3:16, for God so loved…",
+ * "First Corinthians thirteen four to seven", "Romans 8:28 … drop down to verse 31" (a "verse 31" on its own
+ * belongs to the reference before it, or to `previous`).
  */
-export function referenceGrammar(): string {
-  const items = (list: string[]): string => list.map((p) => `<item>${esc(p)}</item>`).join('')
-  const numbers: string[] = []
-  for (let n = 1; n <= MAX_NUMBER; n++) numbers.push(...numberPhrases(n))
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<grammar version="1.0" xml:lang="en-US" root="main" mode="voice" xmlns="http://www.w3.org/2001/06/grammar">
-  <rule id="main" scope="public">
-    <item repeat="0-1"><ruleref special="GARBAGE"/></item>
-    <one-of>
-      <item><ruleref uri="#reference"/></item>
-      <item><ruleref uri="#verseOnly"/></item>
-    </one-of>
-    <item repeat="0-1"><ruleref special="GARBAGE"/></item>
-  </rule>
-  <rule id="reference">
-    <ruleref uri="#book"/>
-    <item repeat="0-1">chapter</item>
-    <ruleref uri="#number"/>
-    <item repeat="0-1">
-      <item repeat="0-1"><one-of><item>verse</item><item>verses</item><item>and verse</item></one-of></item>
-      <ruleref uri="#number"/>
-      <item repeat="0-1"><one-of><item>to</item><item>through</item><item>and</item><item>to verse</item></one-of><ruleref uri="#number"/></item>
-    </item>
-  </rule>
-  <rule id="verseOnly">
-    <one-of><item>verse</item><item>verses</item></one-of>
-    <ruleref uri="#number"/>
-    <item repeat="0-1"><one-of><item>to</item><item>through</item><item>and</item></one-of><ruleref uri="#number"/></item>
-  </rule>
-  <rule id="book"><one-of>${items([...SPOKEN_BOOKS.keys()])}</one-of></rule>
-  <rule id="number"><one-of>${items(numbers)}</one-of></rule>
-</grammar>
-`
+export function readReferences(text: string, previous?: ParsedRef | null): FoundRef[] {
+  const words = writtenTokens(text)
+  const found: FoundRef[] = []
+  let last: ParsedRef | null = previous ?? null
+  let lastFromContext = !!previous
+  let i = 0
+  while (i < words.length) {
+    // The longest book name starting here ("first john" beats "john").
+    let book = 0
+    let len = 0
+    for (let l = Math.min(5, words.length - i); l >= 1; l--) {
+      const b = SPOKEN_BOOKS.get(words.slice(i, i + l).join(' '))
+      if (b) {
+        book = b
+        len = l
+        break
+      }
+    }
+    let ref: ParsedRef | null = null
+    let fromContext = false
+    let end = i + 1
+    if (book) {
+      const r = numbersAt(words, i + len, book === 19)
+      // More numbers than a reference has ("3:13-13:30") is a garbled reading: skip it.
+      if (r.nums.length > 3) end = r.end
+      else if (r.nums.length > 0) {
+        const [chapter, verseStart, verseEnd] = r.nums
+        ref = { book, chapter }
+        if (verseStart !== undefined) {
+          ref.verseStart = verseStart
+          ref.verseEnd = verseEnd !== undefined && verseEnd > verseStart ? verseEnd : verseStart
+        }
+        end = r.end
+      } else end = i + len
+    } else if ((words[i] === 'verse' || words[i] === 'verses') && last) {
+      const r = numbersAt(words, i + 1, last.book === 19 && last.chapter === 119)
+      if (r.nums.length > 0 && r.nums.length <= 2) {
+        const [verseStart, verseEnd] = r.nums
+        ref = { book: last.book, chapter: last.chapter, verseStart, verseEnd: verseEnd !== undefined && verseEnd > verseStart ? verseEnd : verseStart }
+        fromContext = lastFromContext
+      }
+      if (r.nums.length > 0) end = r.end
+    }
+    if (ref) {
+      found.push({ ...ref, label: formatReference(ref.book, ref.chapter, ref.verseStart, ref.verseEnd), endWord: end, words: words.length, ...(fromContext ? { fromContext } : {}) })
+      last = ref
+      lastFromContext = fromContext
+    }
+    i = end
+  }
+  return found
 }

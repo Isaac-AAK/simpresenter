@@ -9,6 +9,7 @@ Desktop presentation app for live services: an operator control window drives an
 ```powershell
 npm install
 npm run setup:electron   # downloads the Electron binary (npm 12 skips install scripts)
+npm run setup:speech     # downloads the speech model for Listen (about 110 MB, checked by SHA-256; npm run dist also does this)
 npm run dev              # development, restarts on code changes
 npm run dist             # Windows installer → dist\SimPresenter-Setup-<version>.exe
 ```
@@ -46,7 +47,7 @@ The installer isn't code-signed yet, so Windows SmartScreen will warn on other P
 | **Bible tab** | Works like EasyWorship. Type `jn 3 16`, `1 cor 13:4-7`, `ps 23` and the chapter opens as you type with those verses selected; **Enter** puts them live. Click a verse to select it, Shift+click (or Shift+↑/↓) for a range, double-click to put it live. **Next verse / Previous verse** step through the chapter (into the next chapter at the end). Going live reuses one scripture item; "+ Service" adds a planned reading. Words that aren't a reference search the text on Enter. |
 | **Slides** | Verses per slide (auto / 1 / 2 / 3), verse numbers, reference footer. |
 | **Translations** | KJV and ASV built in; import more (Zefania XML or JSON). |
-| **🎙 Listen for verses** | Listens to the preacher and picks out references like "John chapter three verse sixteen" or "First Corinthians thirteen four to seven" (also "verse seventeen" after a reference). Uses the speech recogniser built into Windows (English US): offline, no account, nothing recorded. Heard verses appear as buttons; click one to put it live on the audience, stage, LED and NDI outputs. **Auto go live** puts clearly heard verses live by itself; unsure ones and whole chapters always wait for a click. Every reference is checked against the Bible, so numbers in ordinary speech don't become verses. Choose the input (the preacher's mic, the mixer's USB interface or line-in…) or leave it on "Windows default input"; a level meter shows it hears something. |
+| **🎙 Listen for verses** | Listens to the preacher and picks out references as they are said, like "John chapter three verse sixteen", "First Corinthians thirteen four to seven", or "drop down to verse thirty one" after a reference. It uses an offline speech model on this computer (Moonshine, through sherpa-onnx): no internet, no account, nothing recorded or sent anywhere. It copes with room microphones and echo. A reference shows up about a second after it is said, without waiting for the preacher to pause. Heard verses appear as buttons; click one to put it live on the audience, stage, LED and NDI outputs. **Auto go live** puts a verse live by itself once two readings agree. Whole chapters, a lone "verse 6" that relies on an earlier sentence, and unclear readings always wait for a click. Every reference is checked against the Bible, so numbers in ordinary speech don't become verses. Choose the input (a laptop or USB mic, the mixer's USB interface, line-in…) or leave it on "Windows default input"; a level meter shows it hears something. |
 
 ### Presentations
 
@@ -144,12 +145,13 @@ Settings → Network: off by default, with a changeable port and PIN. The first 
 
 ```
 src/main/        Electron main: state + reducer, windows/displays, media protocol, Bible, service files,
-                 presentation import (PowerPoint, PDF), LAN server + phone uploads, speech listener,
-                 NDI manager + ndiWorker (helper process)
+                 presentation import (PowerPoint, PDF), LAN server + phone uploads, NDI manager + ndiWorker,
+                 Listen: speech.ts + listenWorker (helper process) + verseEar (voice detection) + verseFinder
 src/preload/     window.stage bridge (contextIsolation, sandboxed)
 src/shared/      types, slides/songs, timers, Bible references, spoken references, stage layout presets
 src/renderer/    control.html, audience.html, stage.html, led.html, lower.html, lan.html + React code
 resources/bibles KJV and ASV (public domain, from scrollmapper/bible_databases; see scripts/build-bibles.mjs)
+resources/speech Speech model for Listen (not in git: npm run setup:speech; licences in NOTICE.txt)
 ```
 
 ## Notes

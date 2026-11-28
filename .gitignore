@@ -2,3 +2,6 @@ node_modules/
 out/
 dist/
 *.log
+# Speech model: fetched by npm run setup:speech (too big for git)
+resources/speech/*
+!resources/speech/NOTICE.txt

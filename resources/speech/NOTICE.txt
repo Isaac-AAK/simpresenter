@@ -1,0 +1,10 @@
+Speech recognition for "Listen for verses" (runs offline on this computer)
+
+moonshine-base-en/  Moonshine speech model (English), by Moonshine AI / Useful Sensors.
+                    MIT License, see moonshine-base-en/LICENSE. https://github.com/moonshine-ai/moonshine
+                    Converted for sherpa-onnx by the k2-fsa project. https://github.com/k2-fsa/sherpa-onnx
+
+silero_vad_v5.onnx  Silero VAD voice activity detector, by the Silero Team.
+                    MIT License. https://github.com/snakers4/silero-vad
+
+Engine: sherpa-onnx (Apache License 2.0), using ONNX Runtime (MIT License).

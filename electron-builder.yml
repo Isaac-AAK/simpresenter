@@ -13,10 +13,15 @@ files:
 extraResources:
   - from: resources/bibles
     to: bibles
+  # The speech model for "Listen for verses" (npm run setup:speech fetches it).
+  - from: resources/speech
+    to: speech
 # Native code can't run from inside the app archive.
 asarUnpack:
   - node_modules/koffi/**
   - node_modules/@koromix/**
+  - node_modules/sherpa-onnx-node/**
+  - node_modules/sherpa-onnx-win-x64/**
 # Harden the packaged Electron binary: it can only run this app, not act as a general Node.js runtime.
 electronFuses:
   runAsNode: false

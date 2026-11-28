@@ -316,7 +316,7 @@ export interface ReceivedFile {
 
 export const RUNTIME_KEYS = ['displays', 'lanUrls', 'lanStatus', 'ndiSources', 'ndiStatus', 'listenStatus', 'heard', 'received'] as const
 
-/** Listening to the preacher for Bible references (Windows speech recognition, offline). */
+/** Listening to the preacher for Bible references (an offline speech model on this computer). */
 export interface ListenSettings {
   /** Listening now. Always off when the app starts, so the microphone never turns on by itself. */
   enabled: boolean

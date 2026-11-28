@@ -14,7 +14,6 @@ function ago(ms: number): string {
 /** Input level while listening, so the operator can see it hears the preacher. */
 function LevelMeter({ on }: { on: boolean }): React.JSX.Element {
   const [level, setLevel] = useState(0)
-  // The Windows default input reports its level from the speech helper; a chosen input from the capture here.
   useEffect(() => window.stage.onListenLevel(setLevel), [])
   useEffect(() => onCapture((e) => 'level' in e && setLevel(e.level)), [])
   return (
@@ -57,7 +56,7 @@ export function ListenBar({ state }: { state: ShowState }): React.JSX.Element {
         title={
           listen.enabled
             ? 'Stop listening'
-            : 'Listen to the preacher (Windows default microphone) and pick out Bible references. Works offline; nothing is recorded.'
+            : 'Listen to the preacher and pick out Bible references. The speech model runs on this computer: works offline, nothing is recorded or sent anywhere.'
         }
         onClick={() => {
           setError('')
@@ -97,7 +96,7 @@ export function ListenBar({ state }: { state: ShowState }): React.JSX.Element {
           <button
             key={h.id}
             className={`heard ${h.sure ? 'sure' : 'unsure'} ${isLive(h) ? 'live' : ''}`}
-            title={`${h.sure ? 'Heard clearly' : 'Not sure – check before using'} (${Math.round(h.confidence * 100)}%). ${
+            title={`${h.sure ? 'Heard clearly' : 'Not sure – check before using'}. ${
               h.label.includes(':') ? 'Click to put it live.' : 'Click to open the chapter.'
             }`}
             onClick={() => pick(h)}

@@ -7,8 +7,8 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
-        // The NDI helper runs as its own process, so it's built as a separate file.
-        input: { index: resolve('src/main/index.ts'), ndiWorker: resolve('src/main/ndiWorker.ts') }
+        // The NDI and speech helpers run as their own processes, so they're built as separate files.
+        input: { index: resolve('src/main/index.ts'), ndiWorker: resolve('src/main/ndiWorker.ts'), listenWorker: resolve('src/main/listenWorker.ts') }
       }
     }
   },
