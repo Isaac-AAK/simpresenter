@@ -93,6 +93,16 @@ export function StageView({ state }: { state: ShowState }): React.JSX.Element {
         const status = state.black ? 'SCREEN BLACK' : state.textCleared ? 'TEXT CLEARED' : state.backgroundCleared ? 'BACKGROUND CLEARED' : null
         return status ? <div className="stage-status">{status}</div> : null
       }
+      case 'notes':
+        // Speaker notes of the live slide (imported presentations); long notes shrink to fit.
+        return cur?.slide.notes ? (
+          <div className="stage-next stage-notes">
+            <div className="stage-label">NOTES</div>
+            <div className="stage-next-box">
+              <FitText text={cur.slide.notes} maxSize={64} className="stage-notes-text" />
+            </div>
+          </div>
+        ) : null
       case 'videoTime':
         return video ? (
           <div className="stage-video">

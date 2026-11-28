@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { ShowState } from '../../../shared/types'
+import type { LowerThird, ShowState } from '../../../shared/types'
 import { currentSlide } from '../../../shared/slides'
 import { Crossfade } from '../common/Crossfade'
 import { FitText } from '../common/FitText'
@@ -8,6 +8,21 @@ const rgba = (hex: string, alpha: number): string => {
   const h = hex.replace('#', '')
   const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16)
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
+
+/** The bar's CSS background: a colour, a gradient (both colours at the bar's opacity), or nothing. */
+function barBackground(lt: LowerThird): string {
+  const a = rgba(lt.barColor, lt.barOpacity)
+  switch (lt.barStyle) {
+    case 'none':
+      return 'transparent'
+    case 'gradient':
+      return lt.barAngle === 'fade'
+        ? `linear-gradient(90deg, ${a} 0%, ${a} 35%, ${rgba(lt.barColor, 0)} 100%)`
+        : `linear-gradient(${lt.barAngle}deg, ${a}, ${rgba(lt.barColor2, lt.barOpacity)})`
+    default:
+      return a
+  }
 }
 
 /**
@@ -26,20 +41,24 @@ export function LowerThirdView({ state }: { state: ShowState }): React.JSX.Eleme
   }
 
   const refSize = Math.round(lt.fontSize * 0.62)
+  const noBar = lt.barStyle === 'none'
   const bar: CSSProperties = {
     left: (1920 - lt.width) / 2,
     width: lt.width,
     bottom: lt.bottom,
     height: lt.height,
-    background: rgba(lt.barColor, lt.barOpacity),
-    borderLeft: `10px solid ${lt.accentColor}`,
+    background: barBackground(lt),
+    borderLeft: noBar ? 'none' : `10px solid ${lt.accentColor}`,
     fontFamily: lt.fontFamily
   }
+  // Without a bar the text sits right on the camera shot: a shadow keeps it readable.
+  const shadow = noBar ? '0 3px 10px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.95)' : undefined
   const textStyle: CSSProperties = {
     top: reference ? refSize * 1.25 + 22 : 18,
     color: lt.textColor,
     textAlign: lt.align,
-    justifyContent: lt.align === 'left' ? 'flex-start' : 'center'
+    justifyContent: lt.align === 'left' ? 'flex-start' : 'center',
+    textShadow: shadow
   }
 
   return (
@@ -48,7 +67,7 @@ export function LowerThirdView({ state }: { state: ShowState }): React.JSX.Eleme
         {show ? (
           <div className="lt-bar" style={bar}>
             {reference && (
-              <div className="lt-ref" style={{ color: lt.accentColor, fontSize: refSize, textAlign: lt.align }}>
+              <div className="lt-ref" style={{ color: lt.accentColor, fontSize: refSize, textAlign: lt.align, textShadow: shadow }}>
                 {reference}
               </div>
             )}

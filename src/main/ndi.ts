@@ -12,6 +12,8 @@ interface Consumer {
   /** Send every Nth frame (the control-window previews don't need them all). */
   every: number
   role: Role
+  /** Plays sound: a real screen, not the control-window preview or a hidden window rendering an NDI output. */
+  audio: boolean
 }
 
 interface SendWindow {
@@ -49,12 +51,14 @@ export class NdiManager {
 
   private register(wc: WebContents): void {
     const url = wc.getURL()
+    // The hidden windows that render our own NDI outputs (?ndi=1) are muted, so they don't need sound.
+    const audio = !/[?&]ndi=1/.test(url)
     const consumer: Consumer | null = /control\.html/.test(url)
-      ? { every: 3, role: 'all' }
+      ? { every: 3, role: 'all', audio: false }
       : /audience\.html/.test(url)
-        ? { every: 1, role: 'audience' }
+        ? { every: 1, role: 'audience', audio }
         : /led\.html/.test(url)
-          ? { every: 1, role: 'led' }
+          ? { every: 1, role: 'led', audio }
           : null
     if (!consumer) return
     this.consumers.set(wc, consumer)
@@ -90,7 +94,7 @@ export class NdiManager {
   private connect(wc: WebContents, c: Consumer): void {
     if (!this.worker || wc.isDestroyed()) return
     const { port1, port2 } = new MessageChannelMain()
-    this.worker.postMessage({ type: 'addConsumer', every: c.every, role: c.role }, [port1])
+    this.worker.postMessage({ type: 'addConsumer', every: c.every, role: c.role, audio: c.audio }, [port1])
     wc.postMessage('ndi:port', null, [port2])
   }
 
@@ -106,7 +110,8 @@ export class NdiManager {
   sync(state: ShowState): void {
     const routes = {
       audience: state.background.kind === 'ndi' ? state.background.source : null,
-      led: state.led.ndiSource ?? null
+      led: state.led.ndiSource ?? null,
+      sound: { audience: state.ndi.sound.audience, led: state.ndi.sound.led }
     }
     const key = JSON.stringify(routes)
     if (key !== this.receiving && this.worker) {
@@ -117,7 +122,7 @@ export class NdiManager {
     for (const name of OUTPUT_NAMES) {
       const on = state.ndi.send[name] && !!this.worker
       // The lower third is always transparent: it's made to sit on top of a camera shot.
-      const alpha = name === 'lower' || (name === 'audience' && state.ndi.alpha)
+      const alpha = name === 'lower' || (name === 'audience' && state.ndi.audienceKey)
       const width = name === 'led' ? Math.min(state.led.width, 3840) : 1920
       const height = name === 'led' ? Math.min(state.led.height, 2160) : 1080
       const key = `${width}x${height}:${alpha}`

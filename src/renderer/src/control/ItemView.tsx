@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { mediaUrl, type Item, type ItemPatch, type ShowState, type Slide } from '../../../shared/types'
+import { colorCss, mediaUrl, type Item, type ItemPatch, type ShowState, type Slide } from '../../../shared/types'
 import { sectionCode, slidesOf, songSections } from '../../../shared/slides'
 import { dispatch } from '../common/show'
+import { openPresenter } from './PresenterView'
 
 const SECTION_COLORS = ['#4f8cff', '#e5484d', '#30a46c', '#f5a524', '#8e4ec6', '#12a594', '#d6409f']
 const colorFor = (label: string | undefined): string | undefined => {
@@ -87,7 +88,7 @@ export function ItemView({ state, item, library = false, external = false }: Pro
   const slides = slidesOf({ ...item, ...draft })
   const live = !library && state.live.itemId === item.id
   const bg = state.background
-  const cardStyle = bg.kind === 'image' ? { backgroundImage: `url("${mediaUrl(bg.mediaId)}")` } : bg.kind === 'color' ? { background: bg.color } : { background: '#101820' }
+  const cardStyle = bg.kind === 'image' ? { backgroundImage: `url("${mediaUrl(bg.mediaId)}")` } : bg.kind === 'color' ? { background: colorCss(bg) } : { background: '#101820' }
   const sections = kind === 'song' ? songSections(draft.text).filter((s) => s.name) : []
 
   return (
@@ -117,6 +118,15 @@ export function ItemView({ state, item, library = false, external = false }: Pro
             }}
           >
             {editing ? 'Done editing' : 'Edit text'}
+          </button>
+        )}
+        {!external && !library && (
+          <button
+            className={kind === 'images' ? 'primary' : ''}
+            title="Presenter view: what's on screen, the next slide, speaker notes and a running time, with big Previous / Next buttons"
+            onClick={() => openPresenter(item.id)}
+          >
+            🎤 Presenter view
           </button>
         )}
         {external ? null : library ? (

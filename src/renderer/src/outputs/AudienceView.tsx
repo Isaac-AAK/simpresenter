@@ -1,16 +1,16 @@
 import type { CSSProperties } from 'react'
-import { mediaUrl, type Background, type ShowState } from '../../../shared/types'
+import { colorCss, mediaUrl, type Background, type ShowState } from '../../../shared/types'
 import { currentSlide } from '../../../shared/slides'
 import { CameraVideo } from '../common/CameraVideo'
 import { Crossfade } from '../common/Crossfade'
 import { FitText } from '../common/FitText'
-import { NdiVideo } from '../common/NdiVideo'
+import { NdiAudio, NdiVideo } from '../common/NdiVideo'
 import { SyncedVideo } from '../common/SyncedVideo'
 
 function backgroundKey(bg: Background): string {
   switch (bg.kind) {
     case 'color':
-      return `color:${bg.color}`
+      return `color:${colorCss(bg)}`
     case 'image':
     case 'video':
       return `${bg.kind}:${bg.mediaId}`
@@ -25,7 +25,7 @@ function BackgroundLayer({ state, preview }: { state: ShowState; preview: boolea
   const bg = state.background
   switch (bg.kind) {
     case 'color':
-      return <div className="fill" style={{ background: bg.color }} />
+      return <div className="fill" style={{ background: colorCss(bg) }} />
     case 'image':
       return <img className="fill cover" src={mediaUrl(bg.mediaId)} alt="" />
     case 'video':
@@ -43,7 +43,13 @@ function BackgroundLayer({ state, preview }: { state: ShowState; preview: boolea
       // The preview doesn't open the camera too: some capture cards only allow one user at a time.
       return preview ? <div className="fill source-placeholder">📷 {bg.label}</div> : <CameraVideo deviceId={bg.deviceId} />
     case 'ndi':
-      return <NdiVideo source={bg.source} />
+      return (
+        <>
+          <NdiVideo source={bg.source} />
+          {/* Sound plays on the screen itself, not in the control-window preview. */}
+          {!preview && state.ndi.sound.audience && <NdiAudio source={bg.source} volume={state.ndi.volume.audience} />}
+        </>
+      )
   }
 }
 
@@ -55,10 +61,12 @@ interface Props {
   alpha?: boolean
 }
 
-/** What the audience sees: background → slide (text or picture) → black-out, on a 1920×1080 canvas. */
-export function AudienceView({ state, preview = false, alpha = false }: Props): React.JSX.Element {
+/** The live slide (text with footer, or a picture) with its transitions, on a 1920×1080 canvas. Also used on the LED wall. */
+export function SlideLayer({ state, alpha = false, textOnly = false }: { state: ShowState; alpha?: boolean; textOnly?: boolean }): React.JSX.Element {
   const { theme } = state
-  const ref = state.textCleared ? null : currentSlide(state)
+  const live = state.textCleared ? null : currentSlide(state)
+  // textOnly (the LED wall's "Show slide text"): picture slides (PowerPoint, photos) don't cover the wall's own picture.
+  const ref = textOnly && live?.slide.image ? null : live
   const slide = ref?.slide
   const footer = ref?.item.footer
 
@@ -86,13 +94,7 @@ export function AudienceView({ state, preview = false, alpha = false }: Props): 
   const slideKey = ref ? `${ref.item.id}:${ref.index}:${slide?.text}:${slide?.image}` : 'none'
 
   return (
-    <div className="audience">
-      {!alpha && (
-        <Crossfade contentKey={state.backgroundCleared ? 'none' : backgroundKey(state.background)} ms={theme.transitionMs} transition={theme.transition}>
-          {state.backgroundCleared ? null : <BackgroundLayer state={state} preview={preview} />}
-        </Crossfade>
-      )}
-      <Crossfade contentKey={slideKey} ms={theme.transitionMs} transition={theme.transition}>
+    <Crossfade contentKey={slideKey} ms={theme.transitionMs} transition={theme.transition}>
         {slide?.image ? (
           <img className="fill" style={{ objectFit: 'contain', width: '100%', height: '100%', background: alpha ? 'transparent' : '#000' }} src={mediaUrl(slide.image)} alt="" />
         ) : slide ? (
@@ -105,7 +107,21 @@ export function AudienceView({ state, preview = false, alpha = false }: Props): 
             )}
           </>
         ) : null}
-      </Crossfade>
+    </Crossfade>
+  )
+}
+
+/** What the audience sees: background → slide (text or picture) → black-out, on a 1920×1080 canvas. */
+export function AudienceView({ state, preview = false, alpha = false }: Props): React.JSX.Element {
+  const { theme } = state
+  return (
+    <div className="audience">
+      {!alpha && (
+        <Crossfade contentKey={state.backgroundCleared ? 'none' : backgroundKey(state.background)} ms={theme.transitionMs} transition={theme.transition}>
+          {state.backgroundCleared ? null : <BackgroundLayer state={state} preview={preview} />}
+        </Crossfade>
+      )}
+      <SlideLayer state={state} alpha={alpha} />
       <div className="fill black-out" style={{ opacity: state.black ? 1 : 0, transitionDuration: `${theme.transitionMs}ms` }} />
     </div>
   )

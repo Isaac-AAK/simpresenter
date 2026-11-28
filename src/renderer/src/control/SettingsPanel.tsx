@@ -35,7 +35,8 @@ function Network({ state }: { state: ShowState }): React.JSX.Element {
           {state.lanUrls.length === 0 && <p className="warn-text">No network connection found.</p>}
           {state.lanUrls.map((u) => (
             <div key={u} className="url-row">
-              <code>{u}/stage</code> stage display · <code>{u}/remote</code> phone remote · <code>{u}/audience?alpha=1</code> OBS overlay
+              <code>{u}/stage</code> stage display · <code>{u}/remote</code> phone remote · <code>{u}/upload</code> send files from phones ·{' '}
+              <code>{u}/audience?alpha=1</code> OBS overlay
             </div>
           ))}
           <p className="hint">
@@ -66,9 +67,14 @@ function Ndi({ state }: { state: ShowState }): React.JSX.Element {
           {OUTPUT_LABELS[name]} <span className="muted">→ “{NDI_NAMES[name]}”{name === 'lower' ? ' (always transparent)' : ''}</span>
         </label>
       ))}
+      <h3>Audience NDI</h3>
       <label className="check-row">
-        <input type="checkbox" checked={state.ndi.alpha} onChange={(e) => dispatch({ type: 'ndiSettings', patch: { alpha: e.target.checked } })} />
-        Send the audience output with a transparent background (key + fill in vMix / OBS)
+        <input type="radio" name="audience-ndi" checked={!state.ndi.audienceKey} onChange={() => dispatch({ type: 'ndiSettings', patch: { audienceKey: false } })} />
+        With its background (colour, gradient, picture, video…), exactly like the screen
+      </label>
+      <label className="check-row">
+        <input type="radio" name="audience-ndi" checked={state.ndi.audienceKey} onChange={() => dispatch({ type: 'ndiSettings', patch: { audienceKey: true } })} />
+        Text only on a transparent picture (key + fill in vMix / OBS)
       </label>
       <h3>NDI sources on the network</h3>
       <div className="row">
@@ -167,10 +173,12 @@ function About(): React.JSX.Element {
       <p>
         <b>SimPresenter</b> version {__APP_VERSION__}
       </p>
+      <p>© 2026 IAKTECH. All rights reserved.</p>
       <p className="hint">
         Keys: → ↓ Space Page Down next slide · ← ↑ Page Up previous · F1 clear text · F2 clear background · F3 clear all · Esc black · Ctrl+S
         save service · Ctrl+O open service. In the Songs and Bible tabs, just start typing to search.
       </p>
+      <button onClick={() => dispatch({ type: 'onboarded', done: false })}>Show the welcome tour</button>
     </section>
   )
 }

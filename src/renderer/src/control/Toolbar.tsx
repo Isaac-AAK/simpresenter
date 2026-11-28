@@ -1,11 +1,11 @@
 import { NDI_NAMES, type OutputMode, type OutputName, type ShowState } from '../../../shared/types'
 import { dispatch } from '../common/show'
 
-function modeValue(mode: OutputMode): string {
+export function modeValue(mode: OutputMode): string {
   return mode.kind === 'display' ? `display:${mode.displayId}` : mode.kind
 }
 
-function parseMode(value: string): OutputMode {
+export function parseMode(value: string): OutputMode {
   if (value.startsWith('display:')) return { kind: 'display', displayId: Number(value.slice(8)) }
   return value === 'window' ? { kind: 'window' } : { kind: 'off' }
 }

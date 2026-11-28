@@ -115,11 +115,13 @@ export function Playlist({ state, selectedId, onSelect, onLibrarySelect, library
                   <button
                     onClick={() => {
                       setMenu(false)
-                      notify('Importing PowerPoint… this can take a moment.')
-                      void run(window.stage.importSlides('powerpoint'))
+                      notify('Importing the presentation… this can take a moment.')
+                      void window.stage
+                        .importSlides('powerpoint')
+                        .then((e) => notify(e ?? 'Imported into the Presentations tab. It joins the service when you put a slide on screen.'))
                     }}
                   >
-                    PowerPoint…
+                    Presentation (PowerPoint, PDF)…
                   </button>
                 </div>
               )}

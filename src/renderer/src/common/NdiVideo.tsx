@@ -10,15 +10,30 @@ export interface NdiFrame {
   data: Uint8Array
 }
 
+/** Sound from an NDI source: float32 samples, one plane per channel (`stride` bytes apart). */
+export interface NdiAudioFrame {
+  kind: 'audio'
+  source: string
+  sampleRate: number
+  channels: number
+  samples: number
+  stride: number
+  data: Uint8Array
+}
+
 type Listener = (f: NdiFrame) => void
 const listeners = new Set<Listener>()
+type AudioListener = (f: NdiAudioFrame) => void
+export const audioListeners = new Set<AudioListener>()
 
 // The preload hands over a MessagePort (once per page load, again if the NDI helper restarts).
 window.addEventListener('message', (e: MessageEvent) => {
   if ((e.data as { type?: string })?.type !== 'stage-ndi-port' || !e.ports[0]) return
   const port = e.ports[0]
-  port.onmessage = (m: MessageEvent<NdiFrame>) => {
-    for (const l of listeners) l(m.data)
+  port.onmessage = (m: MessageEvent<NdiFrame | NdiAudioFrame>) => {
+    const f = m.data
+    if ('kind' in f && f.kind === 'audio') for (const l of audioListeners) l(f)
+    else for (const l of listeners) l(f as NdiFrame)
   }
 })
 
@@ -135,4 +150,71 @@ export function NdiVideo({ source, fit = 'cover' }: { source: string; fit?: 'cov
       {waiting && <div className="fill source-error">Connecting to NDI source “{source}”…</div>}
     </>
   )
+}
+
+/** Seconds of sound kept queued, to ride out uneven delivery over the network. */
+const AUDIO_LEAD = 0.12
+
+/**
+ * Plays an NDI source's sound. Frames (about 20 ms each) are queued back to back on the Web Audio clock;
+ * after a gap, or if the queue drifts too far ahead, it starts again a short moment ahead of now.
+ */
+export function NdiAudio({ source, volume }: { source: string; volume: number }): null {
+  const gainRef = useRef<GainNode | null>(null)
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
+
+  useEffect(() => {
+    const ctx = new AudioContext({ latencyHint: 'interactive' })
+    const gain = ctx.createGain()
+    gain.gain.value = volumeRef.current
+    gain.connect(ctx.destination)
+    gainRef.current = gain
+    let next = 0
+    // Frames queued but not finished yet: stopped when the queue restarts, so old sound never overlaps new.
+    const queued = new Set<AudioBufferSourceNode>()
+
+    const onAudio = (f: NdiAudioFrame): void => {
+      if (f.source !== source || f.samples <= 0 || f.channels <= 0) return
+      // The bytes arrive in their own buffer; copy if they don't start on a 4-byte boundary.
+      const bytes = f.data.byteOffset % 4 === 0 ? f.data : f.data.slice()
+      const all = new Float32Array(bytes.buffer as ArrayBuffer, bytes.byteOffset, Math.floor(bytes.byteLength / 4))
+      const perChannel = f.stride / 4
+      const channels = Math.min(f.channels, 8)
+      const buf = ctx.createBuffer(channels, f.samples, f.sampleRate)
+      for (let c = 0; c < channels; c++) buf.copyToChannel(all.subarray(c * perChannel, c * perChannel + f.samples), c)
+      const now = ctx.currentTime
+      if (next < now + 0.01 || next > now + 0.5) {
+        // Restart the queue a short moment ahead of now; drop whatever was still waiting to play.
+        for (const old of queued) {
+          old.onended = null
+          old.stop()
+          old.disconnect()
+        }
+        queued.clear()
+        next = now + AUDIO_LEAD
+      }
+      const node = ctx.createBufferSource()
+      node.buffer = buf
+      node.connect(gain)
+      node.onended = () => {
+        queued.delete(node)
+        node.disconnect()
+      }
+      queued.add(node)
+      node.start(next)
+      next += buf.duration
+    }
+    audioListeners.add(onAudio)
+    return () => {
+      audioListeners.delete(onAudio)
+      gainRef.current = null
+      void ctx.close()
+    }
+  }, [source])
+
+  useEffect(() => {
+    if (gainRef.current) gainRef.current.gain.value = volume
+  }, [volume])
+  return null
 }

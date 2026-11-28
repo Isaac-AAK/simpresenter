@@ -5,6 +5,9 @@ import { dispatch } from '../common/show'
 import { OutputFrame } from '../common/OutputFrame'
 import { useNow } from '../common/useNow'
 import { LedView } from '../outputs/LedView'
+import { FromPhones } from './FromPhones'
+import { MediaDrop } from './MediaDrop'
+import { openMediaPreview } from './MediaPreview'
 
 const PRESETS: { label: string; w: number; h: number }[] = [
   { label: '1920×1080 (16:9)', w: 1920, h: 1080 },
@@ -253,7 +256,44 @@ function NdiSources({ state }: { state: ShowState }): React.JSX.Element {
           })}
         </ul>
       )}
+      {ready && <NdiSound state={state} />}
     </>
+  )
+}
+
+/** Sound on/off and volume for the NDI source on each screen. */
+function NdiSound({ state }: { state: ShowState }): React.JSX.Element {
+  const { sound, volume } = state.ndi
+  const screens = [
+    { key: 'audience' as const, label: 'Audience screen' },
+    { key: 'led' as const, label: 'LED wall' }
+  ]
+  return (
+    <div className="ndi-sound">
+      <span className="muted">Sound:</span>
+      {screens.map(({ key, label }) => (
+        <span key={key} className="ndi-sound-screen">
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={sound[key]}
+              onChange={(e) => dispatch({ type: 'ndiSettings', patch: { sound: { ...sound, [key]: e.target.checked } } })}
+            />
+            {label}
+          </label>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            title={`${label} volume`}
+            disabled={!sound[key]}
+            value={Math.round(volume[key] * 100)}
+            onChange={(e) => dispatch({ type: 'ndiSettings', patch: { volume: { ...volume, [key]: Number(e.target.value) / 100 } } })}
+          />
+        </span>
+      ))}
+      <span className="hint">Off unless ticked: if the sound desk already gets this source, it would play twice.</span>
+    </div>
   )
 }
 
@@ -307,6 +347,14 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
               <option value="fill">Stretch</option>
             </select>
           </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={!!led.showText}
+              onChange={(e) => dispatch({ type: 'ledSettings', patch: { showText: e.target.checked } })}
+            />
+            Show slide text (scripture, songs) on the wall
+          </label>
           <p className="hint">Use your LED processor's input resolution. Choose the LED output screen in the top bar.</p>
         </div>
       </div>
@@ -316,12 +364,18 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
 
       <NdiSources state={state} />
 
+      <FromPhones state={state} />
+
+      <MediaDrop>
       <div className="panel-head led-library-head">
         <h2>Media</h2>
+        <span className="muted">or drop files here</span>
         <button onClick={() => void window.stage.importMedia(['image', 'video'])}>+ Add images / videos</button>
       </div>
       {state.media.every((m) => m.hidden) ? (
-        <div className="empty-note">Add images or videos (MP4, MOV, WebM), then send each one to the Audience screen or the LED wall.</div>
+        <div className="empty-note">
+          Add images or videos (MP4, MOV, WebM), or drop any number of them here from Explorer, then send each one to the Audience screen or the LED wall.
+        </div>
       ) : (
         <div className="led-grid">
           {state.media.filter((m) => !m.hidden).map((m) => {
@@ -330,15 +384,24 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
             const onAudience = (bg.kind === 'image' || bg.kind === 'video') && bg.mediaId === m.id
             return (
               <div key={m.id} className={`led-card ${isLive || onAudience ? 'live' : ''}`}>
-                <div className="led-thumb">
+                <button
+                  type="button"
+                  className="led-thumb"
+                  title="Preview"
+                  aria-label={`Preview ${m.name}`}
+                  onClick={() => openMediaPreview(m.id)}
+                  // Space presses this button; don't let it also move the live slides.
+                  onKeyDown={(e) => e.key === ' ' && e.stopPropagation()}
+                >
                   {m.kind === 'image' ? (
                     <img src={mediaUrl(m.id)} alt="" loading="lazy" />
                   ) : (
                     // #t=0.5 shows a frame from half a second in as the thumbnail.
-                    <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted />
+                    <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted tabIndex={-1} />
                   )}
                   <span className="kind-badge">{m.kind === 'video' ? '▶ Video' : 'Image'}</span>
-                </div>
+                  <span className="preview-badge">⤢ Preview</span>
+                </button>
                 <div className="send-row">
                   <button
                     className={onAudience ? 'primary' : ''}
@@ -368,6 +431,7 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
           })}
         </div>
       )}
+      </MediaDrop>
     </div>
   )
 }

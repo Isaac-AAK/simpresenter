@@ -1,6 +1,6 @@
 {
   "name": "simpresenter",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "SimPresenter: presentation software for church services",
   "main": "./out/main/index.js",
   "scripts": {
@@ -20,6 +20,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
@@ -30,5 +31,5 @@
     "koffi": "^3.3.8"
   },
   "productName": "SimPresenter",
-  "author": "SimPresenter"
+  "author": "IAKTECH"
 }

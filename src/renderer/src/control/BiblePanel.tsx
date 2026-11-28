@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { BOOK_NAMES, parseReference } from '../../../shared/bibleRef'
 import type { BibleTranslation, PassageResult, SearchResult, Verse } from '../../../shared/types'
 import { dispatch, useShow } from '../common/show'
+import { ListenBar } from './ListenBar'
 import { LowerThirdToggle } from './LowerThirdPanel'
+import { BIBLE_OPEN_EVENT, buildSlides, remember, type PerSlide } from './scripture'
 import { useTypeToSearch } from './useTypeToSearch'
 
 /*
@@ -12,40 +14,6 @@ import { useTypeToSearch } from './useTypeToSearch'
  *  - Enter puts the selection live; "Next verse" / "Previous verse" step through the chapter while live;
  *  - going live reuses one scripture item, so the service list doesn't fill up with readings.
  */
-
-const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹'
-const sup = (n: number): string => String(n).replace(/\d/g, (d) => SUPERSCRIPT[Number(d)])
-
-const remember = (key: string, value?: string): string | null => {
-  try {
-    if (value !== undefined) localStorage.setItem(key, value)
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-type PerSlide = 'auto' | '1' | '2' | '3'
-
-/** Group verses into slides: a fixed number each, or "auto" packs short verses together up to ~260 characters. */
-function buildSlides(verses: Verse[], perSlide: PerSlide, numbers: boolean): string[] {
-  const text = (v: Verse): string => (numbers ? `${sup(v.verse)}${v.text}` : v.text)
-  const slides: string[] = []
-  let group: Verse[] = []
-  const flush = (): void => {
-    if (group.length) slides.push(group.map(text).join(' '))
-    group = []
-  }
-  for (const v of verses) {
-    if (perSlide === 'auto') {
-      const len = group.reduce((n, g) => n + g.text.length, 0)
-      if (group.length && len + v.text.length > 260) flush()
-    } else if (group.length >= Number(perSlide)) flush()
-    group.push(v)
-  }
-  flush()
-  return slides
-}
 
 /** Selected verse numbers inside the open chapter. */
 interface Sel {
@@ -178,6 +146,13 @@ export function BiblePanel(): React.JSX.Element {
     const t = setTimeout(() => void resolve(query), 150)
     return () => clearTimeout(t)
   }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A verse heard while listening (or clicked in the heard list) opens here too.
+  useEffect(() => {
+    const open = (e: Event): void => setQuery((e as CustomEvent<string>).detail)
+    window.addEventListener(BIBLE_OPEN_EVENT, open)
+    return () => window.removeEventListener(BIBLE_OPEN_EVENT, open)
+  }, [])
 
   // Same chapter and selection in the newly chosen translation.
   useEffect(() => {
@@ -363,6 +338,7 @@ export function BiblePanel(): React.JSX.Element {
         </button>
         {show && <LowerThirdToggle state={show} />}
       </div>
+      {show && <ListenBar state={show} />}
       {error && <p className="warn-text">{error}</p>}
 
       <div className="bible-body">

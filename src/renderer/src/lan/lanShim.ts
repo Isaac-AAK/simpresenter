@@ -64,10 +64,12 @@ const api: StageApi = {
     })
   },
   importMedia: notAvailable,
+  addMediaFiles: notAvailable,
   identifyDisplays: () => {},
   openService: notAvailable,
   saveService: notAvailable,
   importSlides: notAvailable,
+  importPresentationFiles: notAvailable,
   bibleTranslations: notAvailable,
   bibleLookup: notAvailable,
   bibleSearch: notAvailable,
@@ -79,7 +81,10 @@ const api: StageApi = {
   dataStats: notAvailable,
   backupData: notAvailable,
   showDataFolder: () => {},
-  refreshNdiSources: () => {}
+  showReceived: () => {},
+  refreshNdiSources: () => {},
+  onListenLevel: () => () => {},
+  sendListenAudio: () => {}
 }
 
 window.stage = api

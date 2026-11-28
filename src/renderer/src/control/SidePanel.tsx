@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { mediaUrl, type ShowState, type Transition } from '../../../shared/types'
+import { colorCss, mediaUrl, type ColorBackground, type ShowState, type Transition } from '../../../shared/types'
 import { CameraInfo, listCameras } from '../common/CameraVideo'
 import { ErrorBoundary } from '../common/ErrorBoundary'
+import { MediaDrop } from './MediaDrop'
+import { openMediaPreview } from './MediaPreview'
 import { dispatch } from '../common/show'
 import { OutputFrame } from '../common/OutputFrame'
 import { AudienceView } from '../outputs/AudienceView'
@@ -9,6 +11,89 @@ import { StageView } from '../outputs/StageView'
 import { Timers } from './Timers'
 
 const SWATCHES = ['#000000', '#101820', '#1b2a49', '#2d1b3d', '#0f3d2e', '#5a1a1a', '#ffffff']
+
+/** Ready-made gradients: dark enough for white text. */
+const GRADIENTS: ColorBackground[] = [
+  { kind: 'color', color: '#1b2a49', color2: '#000000', angle: 180 },
+  { kind: 'color', color: '#2d1b3d', color2: '#0b1a3a', angle: 135 },
+  { kind: 'color', color: '#0f3d2e', color2: '#05140f', angle: 180 },
+  { kind: 'color', color: '#5a1a1a', color2: '#1a0505', angle: 135 },
+  { kind: 'color', color: '#3a2a0a', color2: '#0d0a05', angle: 180 },
+  { kind: 'color', color: '#1e4a7a', color2: '#05101f', angle: 'radial' },
+  { kind: 'color', color: '#4a1e6a', color2: '#0a0512', angle: 'radial' }
+]
+
+const DIRECTIONS: { value: string; label: string }[] = [
+  { value: '180', label: '↓ Top to bottom' },
+  { value: '0', label: '↑ Bottom to top' },
+  { value: '90', label: '→ Left to right' },
+  { value: '135', label: '↘ Diagonal' },
+  { value: '45', label: '↗ Diagonal' },
+  { value: 'radial', label: '◎ From the middle' }
+]
+
+const sameColor = (a: ColorBackground, b: ColorBackground): boolean => colorCss(a) === colorCss(b)
+
+/** Plain colours, ready-made gradients, and a custom colour (or two, for a gradient). */
+function ColorPicker({ bg }: { bg: ColorBackground | null }): React.JSX.Element {
+  const current: ColorBackground = bg ?? { kind: 'color', color: '#000000' }
+  const set = (patch: Partial<ColorBackground>): void =>
+    dispatch({ type: 'setBackground', background: { ...current, ...patch, kind: 'color' } })
+  const gradient = !!current.color2
+  return (
+    <>
+      <div className="swatches">
+        {SWATCHES.map((c) => (
+          <button
+            key={c}
+            className={`swatch ${bg && sameColor(bg, { kind: 'color', color: c }) ? 'active' : ''}`}
+            style={{ background: c }}
+            title={c}
+            onClick={() => dispatch({ type: 'setBackground', background: { kind: 'color', color: c } })}
+          />
+        ))}
+      </div>
+      <div className="swatches">
+        {GRADIENTS.map((g) => (
+          <button
+            key={colorCss(g)}
+            className={`swatch ${bg && sameColor(bg, g) ? 'active' : ''}`}
+            style={{ background: colorCss(g) }}
+            title={`Gradient ${g.color} → ${g.color2}`}
+            onClick={() => dispatch({ type: 'setBackground', background: g })}
+          />
+        ))}
+      </div>
+      <div className="color-custom">
+        <input type="color" title={gradient ? 'First colour' : 'Custom colour'} value={current.color} onChange={(e) => set({ color: e.target.value })} />
+        <label className="inline" title="Blend into a second colour">
+          <input
+            type="checkbox"
+            checked={gradient}
+            onChange={(e) => set(e.target.checked ? { color2: '#000000', angle: current.angle ?? 180 } : { color2: undefined, angle: undefined })}
+          />
+          Gradient
+        </label>
+        {gradient && (
+          <>
+            <input type="color" title="Second colour" value={current.color2} onChange={(e) => set({ color2: e.target.value })} />
+            <select
+              title="Direction"
+              value={String(current.angle ?? 180)}
+              onChange={(e) => set({ angle: e.target.value === 'radial' ? 'radial' : Number(e.target.value) })}
+            >
+              {DIRECTIONS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
 
 function StageMessage({ state }: { state: ShowState }): React.JSX.Element {
   const [draft, setDraft] = useState('')
@@ -58,8 +143,10 @@ function Backgrounds({ state }: { state: ShowState }): React.JSX.Element {
   const library = (kind: 'image' | 'video'): React.JSX.Element => {
     const files = state.media.filter((m) => m.kind === kind && !m.hidden)
     return (
-      <>
-        <button onClick={() => void window.stage.importMedia([kind])}>+ Add {kind === 'image' ? 'images' : 'videos'}</button>
+      <MediaDrop>
+        <button title="Or drop any number of images and videos here from Explorer" onClick={() => void window.stage.importMedia([kind])}>
+          + Add {kind === 'image' ? 'images' : 'videos'}
+        </button>
         {files.length > 0 && (
           <div className="media-grid">
             {files.map((m) => {
@@ -69,6 +156,15 @@ function Backgrounds({ state }: { state: ShowState }): React.JSX.Element {
                   <button className="media-pick" onClick={() => dispatch({ type: 'setBackground', background: { kind, mediaId: m.id } })}>
                     {kind === 'image' ? <img src={mediaUrl(m.id)} alt="" loading="lazy" /> : <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted />}
                   </button>
+                  <button
+                    className="media-zoom"
+                    title="Preview"
+                    aria-label={`Preview ${m.name}`}
+                    onClick={() => openMediaPreview(m.id)}
+                    onKeyDown={(e) => e.key === ' ' && e.stopPropagation()}
+                  >
+                    ⤢
+                  </button>
                   <button className="media-remove" title="Remove from library" onClick={() => dispatch({ type: 'removeMedia', id: m.id })}>
                     ✕
                   </button>
@@ -77,7 +173,7 @@ function Backgrounds({ state }: { state: ShowState }): React.JSX.Element {
             })}
           </div>
         )}
-      </>
+      </MediaDrop>
     )
   }
 
@@ -92,25 +188,7 @@ function Backgrounds({ state }: { state: ShowState }): React.JSX.Element {
         ))}
       </div>
 
-      {tab === 'colors' && (
-        <div className="swatches">
-          {SWATCHES.map((c) => (
-            <button
-              key={c}
-              className={`swatch ${bg.kind === 'color' && bg.color === c ? 'active' : ''}`}
-              style={{ background: c }}
-              title={c}
-              onClick={() => dispatch({ type: 'setBackground', background: { kind: 'color', color: c } })}
-            />
-          ))}
-          <input
-            type="color"
-            title="Custom colour"
-            value={bg.kind === 'color' ? bg.color : '#000000'}
-            onChange={(e) => dispatch({ type: 'setBackground', background: { kind: 'color', color: e.target.value } })}
-          />
-        </div>
-      )}
+      {tab === 'colors' && <ColorPicker bg={bg.kind === 'color' ? bg : null} />}
       {tab === 'images' && library('image')}
       {tab === 'videos' && library('video')}
       {tab === 'cameras' && (

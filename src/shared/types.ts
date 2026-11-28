@@ -27,7 +27,12 @@ export interface LowerThird {
   content: 'scripture' | 'all'
   showReference: boolean
   align: 'left' | 'center'
+  /** A plain bar, a gradient bar, or no bar at all (just the text, with a shadow so it reads over the picture). */
+  barStyle: 'solid' | 'gradient' | 'none'
   barColor: string
+  /** Second gradient colour; 'fade' angle fades barColor out to nothing instead. */
+  barColor2: string
+  barAngle: number | 'fade'
   barOpacity: number // 0..1
   accentColor: string
   textColor: string
@@ -72,10 +77,14 @@ export interface Item {
   arrangement?: string
   /** Media ids, for kind 'images'. */
   images?: string[]
+  /** Speaker notes per slide (imported PowerPoints), for the presenter view and the stage display. */
+  notes?: string[]
   /** The Bible tab's live scripture: Go live reuses this one item instead of adding a new one each time. */
   bibleLive?: boolean
   /** The Songs tab's live song, reused the same way. */
   songLive?: boolean
+  /** A presentation put on screen from the Presentations tab: the Library item it came from (it's added to the service once). */
+  sourceId?: string
   /** Song database id this item came from (to mark it live in the Songs tab). */
   songId?: string
 }
@@ -86,6 +95,8 @@ export interface Slide {
   label?: string
   /** Media id of a full-screen picture, for image slides. */
   image?: string
+  /** Speaker notes (imported presentations). */
+  notes?: string
 }
 
 // ---------------------------------------------------------------- media
@@ -128,10 +139,22 @@ export interface LedWall {
   live: LedPlayback | null
   /** An NDI source from another app shown on the wall instead of a picture or video. */
   ndiSource?: string | null
+  /** Show the live slide's text (scripture, songs) over the wall's picture, like the audience screen. */
+  showText?: boolean
+}
+
+/** A plain colour, or a gradient from `color` to `color2` (angle in degrees; 'radial' glows out from the middle). */
+export type ColorBackground = { kind: 'color'; color: string; color2?: string; angle?: number | 'radial' }
+
+/** CSS `background` for a colour background. */
+export function colorCss(bg: Pick<ColorBackground, 'color' | 'color2' | 'angle'>): string {
+  if (!bg.color2) return bg.color
+  if (bg.angle === 'radial') return `radial-gradient(circle at center, ${bg.color}, ${bg.color2})`
+  return `linear-gradient(${bg.angle ?? 180}deg, ${bg.color}, ${bg.color2})`
 }
 
 export type Background =
-  | { kind: 'color'; color: string }
+  | ColorBackground
   | { kind: 'image'; mediaId: string }
   | { kind: 'video'; mediaId: string }
   | { kind: 'camera'; deviceId: string; label: string }
@@ -169,7 +192,7 @@ export interface ThemePreset {
   theme: Theme
 }
 
-export type StageBlockType = 'clock' | 'timer' | 'current' | 'next' | 'message' | 'title' | 'status' | 'videoTime'
+export type StageBlockType = 'clock' | 'timer' | 'current' | 'next' | 'message' | 'title' | 'status' | 'videoTime' | 'notes'
 
 /** A box on the stage display. Position and size are fractions of the screen (0..1). */
 export interface StageBlock {
@@ -214,8 +237,15 @@ export interface LanSettings {
 export interface NdiSettings {
   /** Send these outputs as NDI sources ("SimPresenter - Audience", …). */
   send: Record<OutputName, boolean>
-  /** Send the audience output with a transparent background (key + fill for vMix/OBS). */
-  alpha: boolean
+  /**
+   * Send the audience output as text only on a transparent picture (key + fill for vMix/OBS) instead of with its background.
+   * (Was called "alpha"; renamed so older saved shows start out sending the background.)
+   */
+  audienceKey: boolean
+  /** Play the sound of the NDI source shown on each screen (off by default: the sound desk often has it already). */
+  sound: { audience: boolean; led: boolean }
+  /** 0..1 */
+  volume: { audience: number; led: number }
 }
 
 // ---------------------------------------------------------------- show state
@@ -250,6 +280,7 @@ export interface ShowState {
   outputs: Record<OutputName, OutputMode>
   lan: LanSettings
   ndi: NdiSettings
+  listen: ListenSettings
 
   // Runtime only (never saved):
   displays: DisplayInfo[]
@@ -257,9 +288,56 @@ export interface ShowState {
   lanStatus: string
   ndiSources: string[]
   ndiStatus: string
+  /** "listening", or why listening stopped; empty when off. */
+  listenStatus: string
+  /** Bible references heard while listening, newest first. */
+  heard: HeardVerse[]
+  /** The welcome tour has been finished or skipped (it opens by itself until then; Settings can show it again). */
+  onboarded: boolean
+  /** Files sent from phones (the /upload page) since the app started, newest first. */
+  received: ReceivedFile[]
 }
 
-export const RUNTIME_KEYS = ['displays', 'lanUrls', 'lanStatus', 'ndiSources', 'ndiStatus'] as const
+/** A file sent from a phone. Pictures and videos join the media library, presentations the Presentations tab. */
+export interface ReceivedFile {
+  id: string
+  name: string
+  kind: 'image' | 'video' | 'presentation' | 'other'
+  size: number
+  at: number
+  status: 'saved' | 'importing' | 'imported' | 'failed'
+  /** What went wrong, for 'failed'. */
+  note?: string
+  /** Its media-library id, for pictures and videos. */
+  mediaId?: string
+  /** Where it was saved on this computer (never sent to network pages). */
+  path: string
+}
+
+export const RUNTIME_KEYS = ['displays', 'lanUrls', 'lanStatus', 'ndiSources', 'ndiStatus', 'listenStatus', 'heard', 'received'] as const
+
+/** Listening to the preacher for Bible references (Windows speech recognition, offline). */
+export interface ListenSettings {
+  /** Listening now. Always off when the app starts, so the microphone never turns on by itself. */
+  enabled: boolean
+  /** Put a clearly heard verse live straight away, instead of waiting for the operator to click it. */
+  autoLive: boolean
+  /** Sound input to listen to (a browser device id); empty = the Windows default recording device. */
+  deviceId: string
+  /** Its name, to show while the device is unplugged. */
+  deviceLabel: string
+}
+
+export interface HeardVerse {
+  id: string
+  /** English reference, e.g. "John 3:16-18" or "Psalms 23". */
+  label: string
+  /** Epoch ms. */
+  at: number
+  confidence: number
+  /** Heard clearly, with a verse number: safe to put live automatically. */
+  sure: boolean
+}
 
 export type ItemPatch = Partial<Pick<Item, 'title' | 'text' | 'footer' | 'arrangement' | 'kind'>>
 
@@ -278,6 +356,8 @@ export type Action =
   | { type: 'updateLibraryItem'; id: string; patch: ItemPatch }
   | { type: 'deleteLibraryItem'; id: string }
   | { type: 'goLive'; itemId: string; slideIndex: number }
+  /** Put a Library presentation's slide on screen, adding the presentation to the service the first time. */
+  | { type: 'showPresentation'; libraryId: string; slideIndex: number }
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'clearText' }
@@ -316,6 +396,9 @@ export type Action =
   | { type: 'lowerThird'; patch: Partial<LowerThird> }
   | { type: 'lanSettings'; patch: Partial<LanSettings> }
   | { type: 'ndiSettings'; patch: Partial<NdiSettings> }
+  | { type: 'listenSettings'; patch: Partial<ListenSettings> }
+  | { type: 'clearHeard' }
+  | { type: 'onboarded'; done: boolean }
 
 /** Actions the phone remote may send (it can run the show but not edit or delete anything). */
 export const REMOTE_ACTIONS: Action['type'][] = [
@@ -394,12 +477,19 @@ export interface StageApi {
   dispatch(action: Action): void
   /** Opens a file picker and adds the chosen files to the media library. */
   importMedia(kinds: MediaKind[]): Promise<void>
+  /**
+   * Adds files dropped from Explorer to the media library (images and videos; anything else is skipped).
+   * Returns a short note on what was skipped, or '' when everything was added.
+   */
+  addMediaFiles(files: File[]): Promise<string>
   identifyDisplays(): void
   /** Service files. Return an error message, or null on success / cancel. */
   openService(): Promise<string | null>
   saveService(saveAs: boolean): Promise<string | null>
   /** Pick images or a PowerPoint file and add them to the service as an image item. */
   importSlides(kind: 'images' | 'powerpoint'): Promise<string | null>
+  /** Import presentation files dropped from Explorer. Returns an error message, or null. */
+  importPresentationFiles(files: File[]): Promise<string | null>
   bibleTranslations(): Promise<BibleTranslation[]>
   bibleLookup(reference: string, translation: string): Promise<PassageResult | string>
   bibleSearch(query: string, translation: string): Promise<SearchResult[]>
@@ -414,7 +504,13 @@ export interface StageApi {
   dataStats(): Promise<DataStats>
   backupData(): Promise<string | null>
   showDataFolder(): void
+  /** Open the folder that files from phones are saved in, or show one file in it. */
+  showReceived(path?: string): void
   refreshNdiSources(): void
+  /** Microphone level (0-100) while listening for Bible references. Returns an unsubscribe function. */
+  onListenLevel(cb: (level: number) => void): () => void
+  /** Sound from the chosen listening input: 16 kHz, 16-bit, mono PCM. */
+  sendListenAudio(pcm: ArrayBuffer): void
 }
 
 // ---------------------------------------------------------------- helpers
