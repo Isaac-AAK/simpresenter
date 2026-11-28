@@ -145,6 +145,32 @@ export class SongLibrary {
     return [...starts, ...inTitle, ...inText].slice(0, limit).map(hit)
   }
 
+  /**
+   * Save a song typed (or edited) in SimPresenter. A new song gets source "user"; an edited song becomes
+   * "user" too, so its changes survive the next EasyWorship import. Returns the song's id, or an error message.
+   */
+  save(input: { id?: string; title: string; text: string; footer?: string }): { id: string } | { error: string } {
+    const title = String(input.title ?? '').trim().slice(0, 300)
+    const text = String(input.text ?? '').replace(/\r\n?/g, '\n').trim().slice(0, 200_000)
+    const footer = String(input.footer ?? '').trim().slice(0, 500) || undefined
+    if (!title) return { error: 'Give the song a title.' }
+    if (!text) return { error: 'Type or paste the words of the song.' }
+    const old = input.id ? this.songs.find((s) => s.id === input.id) : undefined
+    const song: StoredSong = { id: old?.id ?? randomUUID(), title, text, footer, code: codeOf(title), source: 'user' }
+    this.write([song], null)
+    this.songs = [...this.songs.filter((s) => s.id !== song.id), song].sort((a, b) => a.title.localeCompare(b.title))
+    this.reindex()
+    return { id: song.id }
+  }
+
+  delete(id: string): boolean {
+    if (!this.songs.some((s) => s.id === id)) return false
+    getDb().prepare('DELETE FROM songs WHERE id = ?').run(id)
+    this.songs = this.songs.filter((s) => s.id !== id)
+    this.reindex()
+    return true
+  }
+
   get(id: string): Item | null {
     const s = this.songs.find((x) => x.id === id)
     return s ? { id: s.id, title: s.title, text: s.text, kind: 'song', footer: s.footer, arrangement: '' } : null
@@ -208,8 +234,11 @@ export class SongLibrary {
         imported.push({ id: randomUUID(), title: r.title.trim(), text: slidesToSongText(slides), footer, code: codeOf(r.title), source: 'easyworship' })
       }
 
-      this.write(imported, 'easyworship')
-      this.songs = [...this.songs.filter((s) => s.source !== 'easyworship'), ...imported].sort((a, b) => a.title.localeCompare(b.title))
+      // Songs typed or edited here win over EasyWorship's copy with the same title.
+      const own = new Set(this.songs.filter((s) => s.source === 'user').map((s) => fold(s.title)))
+      const kept = imported.filter((s) => !own.has(fold(s.title)))
+      this.write(kept, 'easyworship')
+      this.songs = [...this.songs.filter((s) => s.source !== 'easyworship'), ...kept].sort((a, b) => a.title.localeCompare(b.title))
       this.reindex()
 
       let bibleNote = ''
@@ -225,7 +254,9 @@ export class SongLibrary {
         )
         bibleNote = ` The Twi Bible (${chapters} chapters) is now in the Bible tab as “TWI”.`
       }
-      return `Imported ${imported.length} songs from EasyWorship.${bibleNote}`
+      const skipped = imported.length - kept.length
+      const ownNote = skipped ? ` Kept your own version of ${skipped} song${skipped === 1 ? '' : 's'} with the same title.` : ''
+      return `Imported ${kept.length} songs from EasyWorship.${ownNote}${bibleNote}`
     } finally {
       sdb.close()
       wdb.close()

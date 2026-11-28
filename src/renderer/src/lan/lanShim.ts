@@ -77,6 +77,8 @@ const api: StageApi = {
   songSearch: notAvailable,
   songGet: notAvailable,
   songCount: () => Promise.resolve(0),
+  songSave: notAvailable,
+  songDelete: notAvailable,
   importEasyWorship: notAvailable,
   dataStats: notAvailable,
   backupData: notAvailable,

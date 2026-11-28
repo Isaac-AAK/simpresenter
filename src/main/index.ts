@@ -166,6 +166,15 @@ void app.whenReady().then(() => {
   ipcMain.handle('songs:search', (_e, q: string) => songs.search(String(q)))
   ipcMain.handle('songs:get', (_e, id: string) => songs.get(String(id)))
   ipcMain.handle('songs:count', () => songs.count)
+  ipcMain.handle('songs:save', (_e, song: { id?: string; title: string; text: string; footer?: string }) => {
+    try {
+      return songs.save({ id: song?.id ? String(song.id) : undefined, title: song?.title, text: song?.text, footer: song?.footer })
+    } catch (e) {
+      logError('songs:save', e)
+      return { error: `Couldn't save the song: ${e instanceof Error ? e.message : String(e)}` }
+    }
+  })
+  ipcMain.handle('songs:delete', (_e, id: string) => songs.delete(String(id)))
   ipcMain.handle('songs:importEasyWorship', async () => {
     const result = await dialog.showOpenDialog(control, {
       title: 'Choose your EasyWorship profile folder (e.g. “calvary media”)',

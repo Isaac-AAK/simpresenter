@@ -2632,3 +2632,99 @@ input[type='color'] {
 .led-thumb:focus-visible .preview-badge {
   opacity: 1;
 }
+
+/* ---------------------------------------------------------------- song editor (new / edit song) */
+
+.song-editor {
+  width: min(1180px, 100%);
+  height: min(820px, calc(100vh - 48px));
+}
+
+.se-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.se-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.se-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.se-form input {
+  user-select: text;
+}
+
+.se-lyrics {
+  flex: 1;
+  min-height: 0;
+}
+
+.se-lyrics textarea {
+  flex: 1;
+  min-height: 160px;
+  resize: none;
+  font-size: 15px;
+  line-height: 1.5;
+  user-select: text;
+}
+
+.se-form .hint {
+  margin: 0;
+}
+
+.se-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.se-sections button {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.se-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.se-preview .slide-card {
+  cursor: default;
+}
+
+.se-message {
+  color: var(--warn);
+}
+
+.se-warn {
+  color: var(--live);
+}
+
+button.danger {
+  background: var(--live);
+  border-color: var(--live);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .se-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+}

@@ -36,6 +36,7 @@ The installer isn't code-signed yet, so Windows SmartScreen will warn on other P
 |---|---|
 | **EasyWorship import** | Library → Import EasyWorship… and pick the profile folder (e.g. "calvary media"; it needs `Songs.db` and `SongWords.db` under `v6.1\Databases\Data`). Songs and hymnals go into a song database. Chapters titled like "Psa 23 Twi" become the **TWI** translation in the Bible tab, with Twi book names. |
 | **Songs tab** | Works like EasyWorship. Type `PTH12`, `peh 5`, `PH` (whole hymnal in order) or title/lyric words; ↑/↓ pick, **Enter** or double-click puts the song live, click a slide to put that slide live. After going live, ←/→/Space/clicker move through the song, and typing anywhere starts a new search. Going live reuses one song item; "+ Service" adds a planned song as its own item. |
+| **New and edited songs** | Songs tab → **+ New song**: type or paste the title, words and credits (writer, copyright, CCLI), add `[Verse]`, `[Chorus]`, `[Bridge]`… headings with one click, and watch the slides build as you type. **✎ Edit** changes any song, including imported ones; fixing the song that's on screen updates the screen straight away. Ctrl+S saves, **Save & go live** saves and shows it, **Delete song…** removes it. Songs you add or change are kept when EasyWorship is imported again. |
 | **Song sections** | `[Verse 1]`, `[Chorus]` headings make sections; arrangement like `V1 C V2 C B C`; credits line. |
 
 ### Bible

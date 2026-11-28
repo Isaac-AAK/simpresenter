@@ -498,6 +498,9 @@ export interface StageApi {
   songSearch(query: string): Promise<SongHit[]>
   songGet(id: string): Promise<Item | null>
   songCount(): Promise<number>
+  /** Add a new song (no id) or save changes to one; returns its id or an error message. */
+  songSave(song: { id?: string; title: string; text: string; footer?: string }): Promise<{ id: string } | { error: string }>
+  songDelete(id: string): Promise<boolean>
   /** Pick an EasyWorship profile folder and import its songs (and a Twi Bible if present). Returns a message. */
   importEasyWorship(): Promise<string | null>
   /** The SQLite database: what's in it, a backup copy, and where it lives. */

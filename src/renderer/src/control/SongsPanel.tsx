@@ -3,6 +3,7 @@ import { slidesOf } from '../../../shared/slides'
 import { colorCss, type Item, type ShowState, type SongHit } from '../../../shared/types'
 import { dispatch } from '../common/show'
 import { SlideCard } from './ItemView'
+import { SongEditor, type SongEditorResult } from './SongEditor'
 import { useTypeToSearch } from './useTypeToSearch'
 
 /*
@@ -35,6 +36,12 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
   const box = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLOListElement>(null)
   const songs = useRef(new Map<string, Item>())
+  /** The song editor: null closed, 'new' for a new song, or the song being changed. */
+  const [editing, setEditing] = useState<Item | 'new' | null>(null)
+  /** A song to pick once the search that's running finds it (after saving). */
+  const pickAfterSearch = useRef<string | null>(null)
+  /** Bumped when the song database changes, to search (and preview) again. */
+  const [version, setVersion] = useState(0)
   useTypeToSearch(box, setQuery)
 
   useEffect(() => void window.stage.songCount().then(setCount), [])
@@ -51,14 +58,16 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
       void window.stage.songSearch(query).then((r) => {
         if (stale) return
         setHits(r)
-        setIndex(0)
+        const want = pickAfterSearch.current
+        pickAfterSearch.current = null
+        setIndex(Math.max(0, want ? r.findIndex((h) => h.id === want) : 0))
       })
     }, 120)
     return () => {
       stale = true
       clearTimeout(t)
     }
-  }, [query])
+  }, [query, version])
 
   const load = async (id: string): Promise<Item | null> => {
     const cached = songs.current.get(id)
@@ -81,7 +90,7 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
     return () => {
       stale = true
     }
-  }, [picked?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [picked?.id, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const liveItem = state.items.find((i) => i.songLive)
   const songIsLive = !!liveItem && state.live.itemId === liveItem.id && !state.textCleared
@@ -102,6 +111,41 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
     if (!s) return
     dispatch({ type: 'addItem', item: { title: s.title, text: s.text, kind: 'song', footer: s.footer, arrangement: s.arrangement ?? '' }, afterLive: true })
     notify(`Added “${s.title}” to the service.`)
+  }
+
+  const afterSave = async ({ id, title, goLive: live }: SongEditorResult): Promise<void> => {
+    const wasLive = liveSongId === id
+    const liveSlide = state.live.slideIndex
+    setEditing(null)
+    songs.current.delete(id)
+    void window.stage.songCount().then(setCount)
+    // Show the saved song in the list: search for its title and pick it.
+    pickAfterSearch.current = id
+    setQuery(title)
+    setVersion((v) => v + 1)
+    if (live) {
+      await goLive(id)
+    } else if (wasLive) {
+      // Fixing a typo in the song that's on screen: show the corrected words straight away.
+      const s = await load(id)
+      if (s) {
+        const n = slidesOf(s).length
+        dispatch({
+          type: 'showSong',
+          item: { title: s.title, text: s.text, footer: s.footer, arrangement: s.arrangement ?? '', songId: s.id },
+          slideIndex: Math.min(liveSlide, Math.max(0, n - 1))
+        })
+      }
+    }
+    notify(`Saved “${title}” to the song database.`)
+  }
+
+  const afterDelete = (id: string): void => {
+    setEditing(null)
+    songs.current.delete(id)
+    void window.stage.songCount().then(setCount)
+    setVersion((v) => v + 1)
+    notify('Song deleted from the song database.')
   }
 
   const onBoxKey = (e: React.KeyboardEvent): void => {
@@ -132,6 +176,9 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
           onKeyDown={onBoxKey}
         />
         <span className="muted song-count">{count ? `${count.toLocaleString()} songs` : 'No songs yet'}</span>
+        <button className="primary" title="Type or paste a new song into the song database" onClick={() => setEditing('new')}>
+          + New song
+        </button>
         <button
           title="Import songs (and a Twi Bible) from an EasyWorship profile folder"
           onClick={() => {
@@ -218,6 +265,9 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
             <button disabled={!song} onClick={() => void addToService(song?.id)} title="Add as its own item in the service, for planned songs">
               + Service
             </button>
+            <button disabled={!song} onClick={() => song && setEditing(song)} title="Change the words, title or credits of this song">
+              ✎ Edit
+            </button>
           </div>
           {songIsLive && (
             <div className="bible-go">
@@ -236,6 +286,16 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
           )}
         </section>
       </div>
+
+      {editing && (
+        <SongEditor
+          state={state}
+          song={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(r) => void afterSave(r)}
+          onDeleted={afterDelete}
+        />
+      )}
     </div>
   )
 }
