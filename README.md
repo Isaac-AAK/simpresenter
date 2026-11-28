@@ -58,8 +58,6 @@ resources/bibles KJV and ASV (public domain, from scrollmapper/bible_databases; 
 ```
 
 ## Notes
-
-- Data lives in one SQLite database, `%APPDATA%\SimPresenter\stage-app.db` (or `%APPDATA%\Stage App\stage-app.db` on PCs that ran the app before it was renamed; that folder keeps being used so nothing has to move): the show (service, library, settings, timers, looks) plus a last-good backup copy, the song database, and every Bible verse. Settings → Data shows what's in it and makes a backup copy (`VACUUM INTO`, safe while the app runs). Older `show.json` / `songs.json` / `bibles\*.json` files are moved in automatically on first start and renamed `*.migrated`.
 - Imported slide pictures and `errors.log` stay as files next to the database.
 - NDI audio isn't passed through yet (video only).
 - Cameras show as a placeholder in the control-window preview, because some capture cards allow only one user at a time.
