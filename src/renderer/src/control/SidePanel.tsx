@@ -156,7 +156,13 @@ function Backgrounds({ state }: { state: ShowState }): React.JSX.Element {
                   <button className="media-pick" onClick={() => dispatch({ type: 'setBackground', background: { kind, mediaId: m.id } })}>
                     {kind === 'image' ? <img src={mediaUrl(m.id)} alt="" loading="lazy" /> : <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted />}
                   </button>
-                  <button className="media-zoom" title="Preview" onClick={() => openMediaPreview(m.id)}>
+                  <button
+                    className="media-zoom"
+                    title="Preview"
+                    aria-label={`Preview ${m.name}`}
+                    onClick={() => openMediaPreview(m.id)}
+                    onKeyDown={(e) => e.key === ' ' && e.stopPropagation()}
+                  >
                     ⤢
                   </button>
                   <button className="media-remove" title="Remove from library" onClick={() => dispatch({ type: 'removeMedia', id: m.id })}>

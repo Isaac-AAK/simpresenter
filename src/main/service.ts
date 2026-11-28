@@ -98,9 +98,9 @@ async function slidesFromPresentation(src: string): Promise<{ files: string[]; n
   try {
     const { notes } = await exportPresentation(src, tempDir)
     // Named Slide1.PNG, Slide2.PNG, … — sort by number, not text.
-    const num = (f: string): number => Number(/(d+)/.exec(f)?.[1] ?? 0)
+    const num = (f: string): number => Number(/(\d+)/.exec(f)?.[1] ?? 0)
     const pngs = readdirSync(tempDir)
-      .filter((f) => /.png$/i.test(f))
+      .filter((f) => /\.png$/i.test(f))
       .sort((a, b) => num(a) - num(b))
     if (pngs.length === 0) throw new Error('The presentation has no slides to import.')
     mkdirSync(outDir, { recursive: true })

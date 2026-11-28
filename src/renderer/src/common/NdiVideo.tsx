@@ -171,6 +171,8 @@ export function NdiAudio({ source, volume }: { source: string; volume: number })
     gain.connect(ctx.destination)
     gainRef.current = gain
     let next = 0
+    // Frames queued but not finished yet: stopped when the queue restarts, so old sound never overlaps new.
+    const queued = new Set<AudioBufferSourceNode>()
 
     const onAudio = (f: NdiAudioFrame): void => {
       if (f.source !== source || f.samples <= 0 || f.channels <= 0) return
@@ -182,10 +184,24 @@ export function NdiAudio({ source, volume }: { source: string; volume: number })
       const buf = ctx.createBuffer(channels, f.samples, f.sampleRate)
       for (let c = 0; c < channels; c++) buf.copyToChannel(all.subarray(c * perChannel, c * perChannel + f.samples), c)
       const now = ctx.currentTime
-      if (next < now + 0.01 || next > now + 0.5) next = now + AUDIO_LEAD
+      if (next < now + 0.01 || next > now + 0.5) {
+        // Restart the queue a short moment ahead of now; drop whatever was still waiting to play.
+        for (const old of queued) {
+          old.onended = null
+          old.stop()
+          old.disconnect()
+        }
+        queued.clear()
+        next = now + AUDIO_LEAD
+      }
       const node = ctx.createBufferSource()
       node.buffer = buf
       node.connect(gain)
+      node.onended = () => {
+        queued.delete(node)
+        node.disconnect()
+      }
+      queued.add(node)
       node.start(next)
       next += buf.duration
     }

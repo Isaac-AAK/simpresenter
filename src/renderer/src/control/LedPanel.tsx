@@ -384,16 +384,24 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
             const onAudience = (bg.kind === 'image' || bg.kind === 'video') && bg.mediaId === m.id
             return (
               <div key={m.id} className={`led-card ${isLive || onAudience ? 'live' : ''}`}>
-                <div className="led-thumb" role="button" title="Preview" onClick={() => openMediaPreview(m.id)}>
+                <button
+                  type="button"
+                  className="led-thumb"
+                  title="Preview"
+                  aria-label={`Preview ${m.name}`}
+                  onClick={() => openMediaPreview(m.id)}
+                  // Space presses this button; don't let it also move the live slides.
+                  onKeyDown={(e) => e.key === ' ' && e.stopPropagation()}
+                >
                   {m.kind === 'image' ? (
                     <img src={mediaUrl(m.id)} alt="" loading="lazy" />
                   ) : (
                     // #t=0.5 shows a frame from half a second in as the thumbnail.
-                    <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted />
+                    <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted tabIndex={-1} />
                   )}
                   <span className="kind-badge">{m.kind === 'video' ? '▶ Video' : 'Image'}</span>
                   <span className="preview-badge">⤢ Preview</span>
-                </div>
+                </button>
                 <div className="send-row">
                   <button
                     className={onAudience ? 'primary' : ''}

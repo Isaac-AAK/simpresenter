@@ -15,9 +15,15 @@ export interface InputDevice {
 /** Level (0-100) and problems of the captured input, for the listen bar. */
 type CaptureEvent = { level: number } | { error: string }
 const captureListeners = new Set<(e: CaptureEvent) => void>()
-const emit = (e: CaptureEvent): void => captureListeners.forEach((l) => l(e))
+/** The latest problem (or '' once fixed), replayed to the listen bar when it opens later (e.g. on switching to the Bible tab). */
+let lastError = ''
+const emit = (e: CaptureEvent): void => {
+  if ('error' in e) lastError = e.error
+  captureListeners.forEach((l) => l(e))
+}
 export function onCapture(cb: (e: CaptureEvent) => void): () => void {
   captureListeners.add(cb)
+  if (lastError) cb({ error: lastError })
   return () => void captureListeners.delete(cb)
 }
 
@@ -102,6 +108,7 @@ export function useListenCapture(state: ShowState | null): void {
       stream?.getTracks().forEach((t) => t.stop())
       void ctx?.close()
       emit({ level: 0 })
+      emit({ error: '' }) // a problem with this input no longer applies
     }
   }, [deviceId])
 }

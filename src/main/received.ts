@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, openSync, renameSync, rmSync } from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import { basename, extname, join } from 'node:path'
 import { Transform } from 'node:stream'
@@ -43,13 +43,24 @@ export function safeFileName(raw: string): string {
   return name
 }
 
-/** "photo.jpg", or "photo (2).jpg" when that's taken. */
-function freePath(dir: string, name: string): string {
+/**
+ * Claims a name for an upload: "photo.jpg", or "photo (2).jpg" when that's taken. The name is held by creating its
+ * ".part" file with an exclusive open (fails if it exists), so two phones sending "image.jpg" at the same moment
+ * can never get the same file. Returns the final path and the open ".part" file.
+ */
+function claimPath(dir: string, name: string): { path: string; fd: number } {
   const ext = extname(name)
   const stem = name.slice(0, name.length - ext.length)
-  let path = join(dir, name)
-  for (let n = 2; existsSync(path) || existsSync(`${path}.part`); n++) path = join(dir, `${stem} (${n})${ext}`)
-  return path
+  for (let n = 1; n < 10_000; n++) {
+    const path = join(dir, n === 1 ? name : `${stem} (${n})${ext}`)
+    if (existsSync(path)) continue
+    try {
+      return { path, fd: openSync(`${path}.part`, 'wx') }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
+    }
+  }
+  throw new Error('Too many files with that name.')
 }
 
 const KEEP = 30 // received files listed in the app
@@ -69,7 +80,7 @@ export async function receiveUpload(store: StateStore, req: IncomingMessage, raw
   const dir = receivedFolder()
   mkdirSync(dir, { recursive: true })
   const name = safeFileName(rawName)
-  const path = freePath(dir, name)
+  const { path, fd } = claimPath(dir, name)
   const part = `${path}.part`
 
   let size = 0
@@ -80,11 +91,18 @@ export async function receiveUpload(store: StateStore, req: IncomingMessage, raw
       else done(null, chunk)
     }
   })
+  const out = createWriteStream(part, { fd }) // closes the file when done or broken off
   try {
-    await pipeline(req, counter, createWriteStream(part))
+    await pipeline(req, counter, out)
     renameSync(part, path)
   } catch (e) {
-    rmSync(part, { force: true })
+    // Windows can't delete a file that's still open: wait for it to close first.
+    if (!out.closed) await new Promise((r) => out.once('close', r))
+    try {
+      rmSync(part, { force: true })
+    } catch {
+      // left behind; harmless
+    }
     throw e
   }
 

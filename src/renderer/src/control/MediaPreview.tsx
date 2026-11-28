@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '../common/useDialogFocus'
 import { mediaUrl, type ShowState } from '../../../shared/types'
 import { dispatch } from '../common/show'
 
@@ -19,6 +20,8 @@ export function MediaPreview({ state, mediaId, onClose }: { state: ShowState; me
   const index = library.findIndex((m) => m.id === id)
   const file = library[index]
   const [info, setInfo] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box)
   useEffect(() => setInfo(''), [id])
 
   const step = (d: number): void => {
@@ -53,9 +56,9 @@ export function MediaPreview({ state, mediaId, onClose }: { state: ShowState; me
 
   return (
     <div className="media-preview" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="mp-box">
+      <div className="mp-box" ref={box} role="dialog" aria-modal="true" aria-labelledby="mp-name" tabIndex={-1}>
         <div className="mp-head">
-          <b className="mp-name" title={file.path}>
+          <b className="mp-name" id="mp-name" title={file.path}>
             {file.name}
           </b>
           <span className="muted">
@@ -63,14 +66,14 @@ export function MediaPreview({ state, mediaId, onClose }: { state: ShowState; me
             {info && ` · ${info}`}
           </span>
           <div className="spacer" />
-          <button onClick={onClose} title="Close (Esc)">
+          <button onClick={onClose} title="Close (Esc)" aria-label="Close preview">
             ✕
           </button>
         </div>
 
         <div className="mp-stage">
           {library.length > 1 && (
-            <button className="mp-arrow left" title="Previous (←)" onClick={() => step(-1)}>
+            <button className="mp-arrow left" title="Previous (←)" aria-label="Previous" onClick={() => step(-1)}>
               ‹
             </button>
           )}
@@ -96,7 +99,7 @@ export function MediaPreview({ state, mediaId, onClose }: { state: ShowState; me
             />
           )}
           {library.length > 1 && (
-            <button className="mp-arrow right" title="Next (→)" onClick={() => step(1)}>
+            <button className="mp-arrow right" title="Next (→)" aria-label="Next" onClick={() => step(1)}>
               ›
             </button>
           )}

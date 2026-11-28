@@ -62,9 +62,11 @@ interface Props {
 }
 
 /** The live slide (text with footer, or a picture) with its transitions, on a 1920×1080 canvas. Also used on the LED wall. */
-export function SlideLayer({ state, alpha = false }: { state: ShowState; alpha?: boolean }): React.JSX.Element {
+export function SlideLayer({ state, alpha = false, textOnly = false }: { state: ShowState; alpha?: boolean; textOnly?: boolean }): React.JSX.Element {
   const { theme } = state
-  const ref = state.textCleared ? null : currentSlide(state)
+  const live = state.textCleared ? null : currentSlide(state)
+  // textOnly (the LED wall's "Show slide text"): picture slides (PowerPoint, photos) don't cover the wall's own picture.
+  const ref = textOnly && live?.slide.image ? null : live
   const slide = ref?.slide
   const footer = ref?.item.footer
 

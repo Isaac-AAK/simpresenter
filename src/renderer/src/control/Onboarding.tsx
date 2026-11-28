@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '../common/useDialogFocus'
 import { OUTPUT_LABELS, type OutputName, type ShowState } from '../../../shared/types'
 import { dispatch } from '../common/show'
 import { QrCode } from './FromPhones'
@@ -265,6 +266,8 @@ export function Onboarding({ state }: { state: ShowState }): React.JSX.Element {
   const [step, setStep] = useState(0)
   // Results of the import buttons (the app's own notices sit under the tour).
   const [msg, setMsg] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box)
   useEffect(() => setMsg(''), [step])
   const finish = (): void => dispatch({ type: 'onboarded', done: true })
   const last = STEPS.length - 1
@@ -277,7 +280,11 @@ export function Onboarding({ state }: { state: ShowState }): React.JSX.Element {
       if (e.key === 'ArrowRight' || e.key === 'PageDown') setStep((s) => Math.min(last, s + 1))
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') setStep((s) => Math.max(0, s - 1))
       else if (e.key === 'Escape') finish()
-      else if (!(e.key === ' ' || /^F\d$/.test(e.key) || e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
+      else if (e.key === ' ' && e.target instanceof HTMLButtonElement) {
+        // Let Space press the focused button, but keep it from moving the live slides.
+        e.stopPropagation()
+        return
+      } else if (!(e.key === ' ' || /^F\d$/.test(e.key) || e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
       e.stopPropagation()
       e.preventDefault()
     }
@@ -286,8 +293,8 @@ export function Onboarding({ state }: { state: ShowState }): React.JSX.Element {
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="onboarding" role="dialog" aria-modal aria-label="Welcome to SimPresenter">
-      <div className="ob-box">
+    <div className="onboarding">
+      <div className="ob-box" ref={box} role="dialog" aria-modal="true" aria-label="Welcome to SimPresenter" tabIndex={-1}>
         <div className="ob-top">
           <ol className="ob-steps">
             {STEPS.map((s, i) => (

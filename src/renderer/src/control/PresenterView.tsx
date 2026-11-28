@@ -48,7 +48,12 @@ export function PresenterView({ state, itemId, onClose }: { state: ShowState; it
   const isLive = !!item && state.live.itemId === item.id
   const index = isLive ? state.live.slideIndex : -1
   const current = index >= 0 ? slides[index] : undefined
-  const next = isLive ? slideAfter(state, liveRef ?? { item: item!, index, slide: current! }) : item ? { item, index: 0, slide: slides[0] } : null
+  // What comes next: after the live slide; before going live, this item's first slide (none if it has no slides).
+  const next = isLive
+    ? slideAfter(state, liveRef ?? (item && current ? { item, index, slide: current } : null))
+    : item && slides[0]
+      ? { item, index: 0, slide: slides[0] }
+      : null
 
   // Running time: starts when the view opens; pause and reset like a stopwatch.
   const [started, setStarted] = useState(() => Date.now())
@@ -136,7 +141,7 @@ export function PresenterView({ state, itemId, onClose }: { state: ShowState; it
           <div className="pv-label">
             NEXT{next && next.item.id !== item.id ? ` · ${next.item.title}` : ''}
           </div>
-          <div className="pv-next">{next ? <SlidePicture slide={next.slide} /> : <span className="muted">End of the service</span>}</div>
+          <div className="pv-next">{next ? <SlidePicture slide={next.slide} /> : <span className="muted">{slides.length === 0 ? 'This item has no slides' : 'End of the service'}</span>}</div>
 
           <div className="pv-label pv-notes-head">
             NOTES

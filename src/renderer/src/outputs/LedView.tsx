@@ -32,7 +32,7 @@ export function LedView({ state, preview = false }: { state: ShowState; preview?
         // Laid out like the audience screen (1920×1080) and scaled to fit the wall's height, centred on wide walls.
         <div className="fill">
           <OutputFrame transparent>
-            <SlideLayer state={state} />
+            <SlideLayer state={state} textOnly />
           </OutputFrame>
         </div>
       )}

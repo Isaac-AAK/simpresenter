@@ -103,7 +103,14 @@ export class SpeechListener {
     })
     child.on('error', (e) => {
       logError('listen', e)
-      if (this.child === child) this.store.patch({ listenStatus: `Couldn't start listening: ${e.message}` })
+      if (this.child !== child) return
+      // PowerShell couldn't start at all ('exit' may never come): show why and turn Listen off, so the
+      // button doesn't stay on with nothing listening.
+      this.child = null
+      this.input = null
+      this.sendLevel(0)
+      this.store.patch({ listenStatus: `Couldn't start listening: ${e.message}` })
+      this.store.dispatch({ type: 'listenSettings', patch: { enabled: false } })
     })
     child.on('exit', (code) => {
       if (this.child !== child) return

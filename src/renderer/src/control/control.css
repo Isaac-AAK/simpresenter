@@ -2608,3 +2608,27 @@ input[type='color'] {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* Thumbnail buttons stay reachable with the keyboard: hidden by opacity (not display:none, which can't take
+   focus) and shown on hover or when focus is on the thumbnail. */
+.media-zoom,
+.media-remove {
+  display: block;
+  opacity: 0;
+}
+
+.media-thumb:hover .media-zoom,
+.media-thumb:hover .media-remove,
+.media-thumb:focus-within .media-zoom,
+.media-thumb:focus-within .media-remove {
+  opacity: 1;
+}
+
+.led-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.led-thumb:focus-visible .preview-badge {
+  opacity: 1;
+}

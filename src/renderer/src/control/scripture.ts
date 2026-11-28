@@ -49,6 +49,8 @@ export function scriptureSettings(): { tr: string; perSlide: PerSlide; numbers: 
 /** Ask the Bible tab to open a reference (and show it there), e.g. after a heard verse went live. */
 export const BIBLE_OPEN_EVENT = 'stage-bible-open'
 export function openInBibleTab(reference: string): void {
+  // Saved first, so the Bible tab shows it even if it isn't open right now (it reads this when it opens).
+  remember('bible-q', reference)
   window.dispatchEvent(new CustomEvent(BIBLE_OPEN_EVENT, { detail: reference }))
 }
 

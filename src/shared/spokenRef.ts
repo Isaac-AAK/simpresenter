@@ -162,7 +162,9 @@ export function readSpokenReference(text: string, previous?: ParsedRef | null): 
   } else if (previous) {
     const at = words.findIndex((w) => w === 'verse' || w === 'verses')
     if (at < 0) return null
-    const nums = readNumbers(words.slice(at + 1)).filter((n) => n >= 1 && n <= MAX_NUMBER)
+    // In Psalm 119 (the only chapter with verses over 100) "verse one nineteen" is 119, as in a full reference.
+    const psalm119 = previous.book === 19 && previous.chapter === 119
+    const nums = readNumbers(words.slice(at + 1), psalm119).filter((n) => n >= 1 && n <= MAX_NUMBER)
     if (nums.length === 0) return null
     const [verseStart, verseEnd] = nums
     ref = { book: previous.book, chapter: previous.chapter, verseStart, verseEnd: verseEnd !== undefined && verseEnd > verseStart ? verseEnd : verseStart }

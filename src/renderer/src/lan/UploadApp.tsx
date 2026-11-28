@@ -62,9 +62,10 @@ export function UploadApp(): React.JSX.Element {
 
   const update = (id: number, patch: Partial<Job>): void => setJobs((js) => js.map((j) => (j.id === id ? { ...j, ...patch } : j)))
 
-  // Send waiting files one after another.
+  // Send waiting files one after another, only while signed in with a PIN (a refused PIN pauses the queue
+  // until a new one is entered, rather than retrying over and over).
   useEffect(() => {
-    if (busy.current) return
+    if (busy.current || !authed) return
     const job = jobs.find((j) => j.state === 'waiting')
     if (!job) return
     busy.current = true
@@ -80,7 +81,7 @@ export function UploadApp(): React.JSX.Element {
       if (status === 200 && body.ok) update(job.id, { state: 'done', progress: 1, message: DONE_TEXT[body.kind ?? 'other'] ?? 'Sent' })
       else update(job.id, { state: 'failed', message: body.error ?? `Failed (error ${status})` })
     })
-  }, [jobs])
+  }, [jobs, authed])
 
   const add = (list: FileList | null): void => {
     if (!list || list.length === 0) return
