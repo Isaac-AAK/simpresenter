@@ -135,7 +135,8 @@ h3 {
 /* Layout */
 .app {
   display: grid;
-  grid-template-columns: 260px 1fr 400px;
+  /* The side columns give way on smaller screens, so the middle (Bible, songs, media) keeps room to work. */
+  grid-template-columns: clamp(200px, 17vw, 260px) minmax(0, 1fr) clamp(290px, 26vw, 400px);
   grid-template-rows: auto 1fr;
   height: 100%;
 }
@@ -170,7 +171,8 @@ h3 {
 }
 
 .output-picker select {
-  max-width: 240px;
+  /* Not as wide as the longest screen name ("Screen 2: DELL U2419H (1920×1080) · main"). */
+  width: clamp(96px, 10vw, 220px);
 }
 
 /* NDI on/off beside each output picker */
@@ -422,7 +424,7 @@ h3 {
 /* LED wall */
 .led-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) clamp(200px, 34%, 260px);
   gap: 16px;
   align-items: start;
 }
@@ -445,6 +447,17 @@ h3 {
   display: grid;
   gap: 4px;
   color: var(--muted);
+}
+
+/* A tick box sits beside its words, not above them. */
+.led-settings label.check-row {
+  display: flex;
+  align-items: flex-start;
+  color: var(--text);
+}
+
+.led-settings label.check-row input {
+  margin-top: 3px;
 }
 
 .px-row {
@@ -700,6 +713,8 @@ code {
   padding: 8px;
   margin-bottom: 8px;
   display: grid;
+  /* One column that may be narrower than its contents, so the rows below wrap instead of spilling out. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -721,7 +736,8 @@ code {
 }
 
 .timer-name {
-  flex: 1;
+  flex: 1 1 80px;
+  width: 80px; /* an input is otherwise as wide as 20 characters, however narrow the panel */
   min-width: 0;
   font-weight: 600;
 }
@@ -751,6 +767,7 @@ label.inline {
 
 .timer-main {
   justify-content: space-between;
+  flex-wrap: wrap;
 }
 
 .timer-value {
@@ -846,7 +863,7 @@ input[type='color'] {
 
 .theme-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
 }
 
@@ -854,7 +871,15 @@ input[type='color'] {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   color: var(--muted);
+}
+
+/* Sliders and lists fill their half of the panel (a range input is otherwise a fixed 150px wide). */
+.theme-grid input[type='range'],
+.theme-grid select {
+  width: 100%;
+  min-width: 0;
 }
 
 .theme-grid label span {
@@ -916,12 +941,13 @@ input[type='color'] {
 
 .file-row {
   display: flex;
+  flex-wrap: wrap; /* two rows when the column is narrow, rather than buttons spilling out */
   gap: 4px;
   padding: 6px 12px 0;
 }
 
 .file-row button {
-  flex: 1;
+  flex: 1 1 auto;
   padding: 4px 4px;
   font-size: 12px;
 }
@@ -1072,11 +1098,18 @@ input[type='color'] {
 /* Bible */
 .bible-search {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
+.bible-search > select {
+  max-width: 220px;
+  min-width: 0;
+}
+
 .bible-input {
-  flex: 1;
+  flex: 1 1 200px;
+  min-width: 0;
   font-size: 15px !important;
 }
 
@@ -1158,7 +1191,7 @@ input[type='color'] {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) clamp(230px, 36%, 320px);
   gap: 14px;
 }
 
@@ -1190,7 +1223,16 @@ input[type='color'] {
 
 .chapter-title {
   font-size: 16px;
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The hint next to the chapter name gives way first. */
+.bible-text-head .muted {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -1571,7 +1613,7 @@ input[type='color'] {
 }
 
 .heard-list {
-  flex: 1 1 260px;
+  flex: 1 1 160px;
   min-width: 0;
   display: flex;
   gap: 6px;
@@ -1630,4 +1672,21 @@ input[type='color'] {
 
 .listen-input {
   max-width: 220px;
+}
+
+/* Smaller windows: the top bar drops the key hints, then the app name, so Clear and Black always stay on screen. */
+@media (max-width: 1440px) {
+  .toolbar kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .toolbar .brand {
+    display: none;
+  }
+
+  .toolbar {
+    gap: 6px;
+  }
 }
