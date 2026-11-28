@@ -63,7 +63,7 @@ function songSlides(item: Item): Slide[] {
 export function slidesOf(item: Item): Slide[] {
   switch (item.kind) {
     case 'images':
-      return (item.images ?? []).map((image, i) => ({ text: '', image, label: `Slide ${i + 1}` }))
+      return (item.images ?? []).map((image, i) => ({ text: '', image, label: `Slide ${i + 1}`, notes: item.notes?.[i] || undefined }))
     case 'song':
       return songSlides(item)
     default:

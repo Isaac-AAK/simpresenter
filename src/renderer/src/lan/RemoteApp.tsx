@@ -5,7 +5,7 @@ import { dispatch, useShow } from '../common/show'
 import { useNow } from '../common/useNow'
 import { getPin, setPin } from './lanShim'
 
-function PinScreen({ onDone }: { onDone: () => void }): React.JSX.Element {
+export function PinScreen({ onDone, title = 'SimPresenter remote' }: { onDone: () => void; title?: string }): React.JSX.Element {
   const [pin, setDraft] = useState('')
   const [error, setError] = useState('')
   const check = async (): Promise<void> => {
@@ -17,7 +17,7 @@ function PinScreen({ onDone }: { onDone: () => void }): React.JSX.Element {
   }
   return (
     <div className="remote pin">
-      <h1>SimPresenter remote</h1>
+      <h1>{title}</h1>
       <p>Enter the PIN shown in SimPresenter (Settings → Network).</p>
       <input inputMode="numeric" autoFocus value={pin} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && void check()} />
       <button className="big primary" onClick={() => void check()}>
@@ -47,6 +47,9 @@ export function RemoteApp(): React.JSX.Element {
     <div className="remote">
       <header>
         <span>SimPresenter</span>
+        <a className="link" href="/upload">
+          Send files
+        </a>
         <button
           className="link"
           onClick={() => {

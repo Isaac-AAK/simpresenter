@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { slidesOf } from '../../../shared/slides'
-import type { Item, ShowState, SongHit } from '../../../shared/types'
+import { colorCss, type Item, type ShowState, type SongHit } from '../../../shared/types'
 import { dispatch } from '../common/show'
 import { SlideCard } from './ItemView'
 import { useTypeToSearch } from './useTypeToSearch'
@@ -117,7 +117,7 @@ export function SongsPanel({ state, notify }: { state: ShowState; notify: (m: st
   const slides = song ? slidesOf(song) : []
   const previewIsLive = !!song && liveSongId === song.id
   const bg = state.background
-  const cardStyle = bg.kind === 'color' ? { background: bg.color } : { background: '#101820' }
+  const cardStyle = bg.kind === 'color' ? { background: colorCss(bg) } : { background: '#101820' }
 
   return (
     <div className="songs-panel">

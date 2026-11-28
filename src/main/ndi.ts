@@ -122,7 +122,7 @@ export class NdiManager {
     for (const name of OUTPUT_NAMES) {
       const on = state.ndi.send[name] && !!this.worker
       // The lower third is always transparent: it's made to sit on top of a camera shot.
-      const alpha = name === 'lower' || (name === 'audience' && state.ndi.alpha)
+      const alpha = name === 'lower' || (name === 'audience' && state.ndi.audienceKey)
       const width = name === 'led' ? Math.min(state.led.width, 3840) : 1920
       const height = name === 'led' ? Math.min(state.led.height, 2160) : 1080
       const key = `${width}x${height}:${alpha}`

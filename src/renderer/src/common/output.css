@@ -449,3 +449,11 @@ html.alpha .frame {
 .frame-host.see-through > .frame {
   background: transparent;
 }
+
+/* Speaker notes on the stage display (imported presentations): left-aligned, easy to read. */
+.stage-notes-text {
+  color: #f2f4f7;
+  text-align: left;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}

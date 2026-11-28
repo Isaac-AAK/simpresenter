@@ -6,6 +6,7 @@ import { extname, join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { REMOTE_ACTIONS, type Action, type ShowState } from '../shared/types'
 import { serveFile } from './media'
+import { MAX_UPLOAD_BYTES, receiveUpload } from './received'
 import type { StateStore } from './state'
 
 const TYPES: Record<string, string> = {
@@ -24,6 +25,7 @@ function publicState(state: ShowState): ShowState {
     ...state,
     lan: { ...state.lan, pin: '' },
     media: state.media.map((m) => ({ ...m, path: '' })),
+    received: [],
     serviceFile: null
   }
 }
@@ -44,6 +46,7 @@ function lanAddresses(port: number): string[] {
  *  /audience  audience output (e.g. an OBS browser source; add ?alpha=1 for a transparent background)
  *  /remote    phone remote control (needs the PIN)
  *  /lower     scripture lower third with a transparent background (OBS browser source)
+ *  /upload    send pictures, videos, presentations or any file from a phone (needs the PIN)
  */
 export class LanServer {
   private server: Server | null = null
@@ -132,6 +135,23 @@ export class LanServer {
       this.store.dispatch(action)
       return json(res, { ok: true })
     }
+    if (path === '/api/upload' && req.method === 'POST') {
+      // One file per request, sent as the raw body (so big videos stream straight to disk); its name in X-Filename.
+      if (req.headers['x-pin'] !== this.store.get().lan.pin) return json(res, { error: 'Wrong PIN' }, 403)
+      if (Number(req.headers['content-length'] ?? 0) > MAX_UPLOAD_BYTES) return json(res, { error: 'File is too big (8 GB at most).' }, 413)
+      let name = 'file'
+      try {
+        name = decodeURIComponent(String(req.headers['x-filename'] ?? 'file'))
+      } catch {
+        // keep the plain name
+      }
+      try {
+        const file = await receiveUpload(this.store, req, name)
+        return json(res, { ok: true, name: file.name, kind: file.kind })
+      } catch (e) {
+        return json(res, { error: e instanceof Error ? e.message : String(e) }, 400)
+      }
+    }
     if (path.startsWith('/media/')) {
       const id = decodeURIComponent(path.slice('/media/'.length))
       const file = this.store.get().media.find((m) => m.id === id)
@@ -142,7 +162,7 @@ export class LanServer {
     }
 
     // Pages: /, /stage, /audience, /remote all load lan.html, which picks the view from the path.
-    const page = ['/', '/stage', '/audience', '/remote', '/lower'].includes(path) ? '/lan.html' : path
+    const page = ['/', '/stage', '/audience', '/remote', '/lower', '/upload'].includes(path) ? '/lan.html' : path
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (!app.isPackaged && devUrl) return proxy(devUrl + page + (page === path ? url.search : ''), req, res)
     return serveStatic(join(__dirname, '../renderer'), page, res)

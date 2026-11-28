@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { Action, ShowState, StageApi } from '../shared/types'
 
 const api: StageApi = {
@@ -10,10 +10,13 @@ const api: StageApi = {
   },
   dispatch: (action: Action) => ipcRenderer.send('action', action),
   importMedia: (kinds) => ipcRenderer.invoke('media:import', kinds),
+  // A dropped file's path is only known here, in the preload (pages can't see paths).
+  addMediaFiles: (files) => ipcRenderer.invoke('media:add', Array.from(files, (f) => webUtils.getPathForFile(f)).filter(Boolean)),
   identifyDisplays: () => ipcRenderer.send('displays:identify'),
   openService: () => ipcRenderer.invoke('service:open'),
   saveService: (saveAs) => ipcRenderer.invoke('service:save', saveAs),
   importSlides: (kind) => ipcRenderer.invoke('slides:import', kind),
+  importPresentationFiles: (files) => ipcRenderer.invoke('slides:importFiles', Array.from(files, (f) => webUtils.getPathForFile(f)).filter(Boolean)),
   bibleTranslations: () => ipcRenderer.invoke('bible:list'),
   bibleLookup: (ref, tr) => ipcRenderer.invoke('bible:lookup', ref, tr),
   bibleSearch: (q, tr) => ipcRenderer.invoke('bible:search', q, tr),
@@ -25,6 +28,7 @@ const api: StageApi = {
   dataStats: () => ipcRenderer.invoke('data:stats'),
   backupData: () => ipcRenderer.invoke('data:backup'),
   showDataFolder: () => ipcRenderer.send('data:showFolder'),
+  showReceived: (path) => ipcRenderer.send('received:show', path),
   refreshNdiSources: () => ipcRenderer.send('ndi:refresh'),
   sendListenAudio: (pcm) => ipcRenderer.send('listen:audio', pcm),
   onListenLevel: (cb) => {

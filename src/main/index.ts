@@ -1,15 +1,16 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron'
-import { randomUUID } from 'node:crypto'
-import { existsSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, unlinkSync } from 'node:fs'
 import { logError } from './log'
 import { backupTo, closeDb, dbPath, stats as dbStats } from './db'
-import { basename, extname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import { MEDIA_EXTENSIONS, type Action, type MediaKind } from '../shared/types'
 import { installBible, listTranslations, lookup, search } from './bible'
 import { LanServer } from './lan'
 import { serveFile } from './media'
 import { NdiManager } from './ndi'
-import { importSlides, openService, openServiceFile, saveService } from './service'
+import { importPresentationFiles, importSlides, openService, openServiceFile, saveService } from './service'
+import { addMedia } from './mediaLibrary'
+import { receivedFolder } from './received'
 import { SongLibrary } from './songLibrary'
 import { SpeechListener } from './speech'
 import { StateStore } from './state'
@@ -121,18 +122,15 @@ void app.whenReady().then(() => {
       filters: [{ name: label, extensions }]
     })
     if (result.canceled) return
-    const kindOf = (p: string): MediaKind | undefined => {
-      const ext = extname(p).slice(1).toLowerCase()
-      return wanted.find((k) => MEDIA_EXTENSIONS[k].includes(ext))
-    }
-    const state = store.get()
-    const added = result.filePaths
-      .filter((p) => !state.media.some((m) => m.path === p && !m.hidden))
-      .flatMap((p) => {
-        const kind = kindOf(p)
-        return kind ? [{ id: randomUUID(), name: basename(p), path: p, kind }] : []
-      })
-    store.patch({ media: [...state.media, ...added] })
+    addMedia(store, result.filePaths, wanted)
+  })
+  // Files dropped from Explorer (any number, images and videos mixed).
+  ipcMain.handle('media:add', (_e, paths: unknown) => {
+    const files = (Array.isArray(paths) ? paths : []).filter((p): p is string => typeof p === 'string' && p !== '' && existsSync(p))
+    const { skipped } = addMedia(store, files)
+    if (skipped.length === 0) return ''
+    const names = skipped.slice(0, 3).join(', ') + (skipped.length > 3 ? ` and ${skipped.length - 3} more` : '')
+    return `Skipped ${names}: only images (${MEDIA_EXTENSIONS.image.join(', ')}) and videos (${MEDIA_EXTENSIONS.video.join(', ')}) can be added.`
   })
 
   ipcMain.handle('service:open', () => openService(store, control))
@@ -140,6 +138,14 @@ void app.whenReady().then(() => {
   ipcMain.handle('slides:import', async (_e, kind: 'images' | 'powerpoint') => {
     const error = await importSlides(store, control, kind === 'powerpoint' ? 'powerpoint' : 'images')
     if (error) logError('slides:import', error)
+    return error
+  })
+
+  // Presentations dropped from Explorer onto the Presentations tab.
+  ipcMain.handle('slides:importFiles', async (_e, paths: unknown) => {
+    const files = (Array.isArray(paths) ? paths : []).filter((p): p is string => typeof p === 'string' && p !== '' && existsSync(p))
+    const error = await importPresentationFiles(store, files)
+    if (error) logError('slides:importFiles', error)
     return error
   })
 
@@ -196,6 +202,15 @@ void app.whenReady().then(() => {
     }
   })
   ipcMain.on('data:showFolder', () => shell.showItemInFolder(dbPath()))
+  // Files sent from phones: show one in Explorer, or open the folder.
+  ipcMain.on('received:show', (_e, path: unknown) => {
+    const known = typeof path === 'string' && store.get().received.some((r) => r.path === path)
+    if (known && existsSync(path)) shell.showItemInFolder(path)
+    else {
+      mkdirSync(receivedFolder(), { recursive: true })
+      void shell.openPath(receivedFolder())
+    }
+  })
 
   ipcMain.on('ndi:refresh', () => ndi.refreshSources())
   ipcMain.on('listen:audio', (_e, pcm: unknown) => listener.feed(pcm))

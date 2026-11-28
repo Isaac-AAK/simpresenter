@@ -100,7 +100,10 @@ export const DEFAULT_LOWER_THIRD: LowerThird = {
   content: 'scripture',
   showReference: true,
   align: 'left',
+  barStyle: 'solid',
   barColor: '#0b1f3a',
+  barColor2: '#000000',
+  barAngle: 90,
   barOpacity: 0.88,
   accentColor: '#f5b301',
   textColor: '#ffffff',
@@ -109,6 +112,13 @@ export const DEFAULT_LOWER_THIRD: LowerThird = {
   height: 190,
   width: 1680,
   bottom: 70
+}
+
+/** Older shows saved `ndi.alpha` (transparent audience NDI); it's now `audienceKey`, starting off so the background is sent. */
+const withoutOldAlpha = <T extends object>(ndi: T | undefined): Partial<T> => {
+  if (!ndi) return {}
+  const { alpha: _old, ...rest } = ndi as T & { alpha?: unknown }
+  return rest as Partial<T>
 }
 
 const newPin = (): string => String(randomInt(0, 10000)).padStart(4, '0')
@@ -147,18 +157,20 @@ export function defaultState(): ShowState {
     lan: { enabled: false, port: 4316, pin: newPin() },
     ndi: {
       send: { audience: false, stage: false, led: false, lower: false },
-      alpha: false,
+      audienceKey: false,
       sound: { audience: false, led: false },
       volume: { audience: 1, led: 1 }
     },
     listen: { enabled: false, autoLive: false, deviceId: '', deviceLabel: '' },
+    onboarded: false,
     displays: [],
     lanUrls: [],
     lanStatus: '',
     ndiSources: [],
     ndiStatus: '',
     listenStatus: '',
-    heard: []
+    heard: [],
+    received: []
   }
 }
 
@@ -246,6 +258,17 @@ export function reduce(state: ShowState, action: Action): ShowState {
       return { ...state, library: state.library.filter((l) => l.id !== action.id) }
     case 'goLive':
       return { ...state, live: { itemId: action.itemId, slideIndex: action.slideIndex }, textCleared: false }
+    case 'showPresentation': {
+      const source = state.library.find((l) => l.id === action.libraryId)
+      if (!source) return state
+      let item = state.items.find((i) => i.sourceId === source.id)
+      let items = state.items
+      if (!item) {
+        item = { ...copyItem(source), sourceId: source.id }
+        items = [...items, item]
+      }
+      return { ...state, items, live: { itemId: item.id, slideIndex: action.slideIndex }, textCleared: false }
+    }
     case 'next':
     case 'prev': {
       const cur = currentSlide(state)
@@ -398,6 +421,8 @@ export function reduce(state: ShowState, action: Action): ShowState {
       return { ...state, listen: { ...state.listen, ...action.patch } }
     case 'clearHeard':
       return { ...state, heard: [] }
+    case 'onboarded':
+      return { ...state, onboarded: !!action.done }
     case 'ndiSettings':
       return {
         ...state,
@@ -471,7 +496,7 @@ export class StateStore {
       lan: { ...base.lan, ...saved.lan },
       ndi: {
         ...base.ndi,
-        ...saved.ndi,
+        ...withoutOldAlpha(saved.ndi),
         send: { ...base.ndi.send, ...saved.ndi?.send },
         sound: { ...base.ndi.sound, ...saved.ndi?.sound },
         volume: { ...base.ndi.volume, ...saved.ndi?.volume }
@@ -489,7 +514,8 @@ export class StateStore {
       ndiSources: [],
       ndiStatus: '',
       listenStatus: '',
-      heard: []
+      heard: [],
+    received: []
     }
   }
 

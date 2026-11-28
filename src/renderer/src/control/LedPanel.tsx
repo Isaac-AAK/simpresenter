@@ -5,6 +5,9 @@ import { dispatch } from '../common/show'
 import { OutputFrame } from '../common/OutputFrame'
 import { useNow } from '../common/useNow'
 import { LedView } from '../outputs/LedView'
+import { FromPhones } from './FromPhones'
+import { MediaDrop } from './MediaDrop'
+import { openMediaPreview } from './MediaPreview'
 
 const PRESETS: { label: string; w: number; h: number }[] = [
   { label: '1920×1080 (16:9)', w: 1920, h: 1080 },
@@ -361,12 +364,18 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
 
       <NdiSources state={state} />
 
+      <FromPhones state={state} />
+
+      <MediaDrop>
       <div className="panel-head led-library-head">
         <h2>Media</h2>
+        <span className="muted">or drop files here</span>
         <button onClick={() => void window.stage.importMedia(['image', 'video'])}>+ Add images / videos</button>
       </div>
       {state.media.every((m) => m.hidden) ? (
-        <div className="empty-note">Add images or videos (MP4, MOV, WebM), then send each one to the Audience screen or the LED wall.</div>
+        <div className="empty-note">
+          Add images or videos (MP4, MOV, WebM), or drop any number of them here from Explorer, then send each one to the Audience screen or the LED wall.
+        </div>
       ) : (
         <div className="led-grid">
           {state.media.filter((m) => !m.hidden).map((m) => {
@@ -375,7 +384,7 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
             const onAudience = (bg.kind === 'image' || bg.kind === 'video') && bg.mediaId === m.id
             return (
               <div key={m.id} className={`led-card ${isLive || onAudience ? 'live' : ''}`}>
-                <div className="led-thumb">
+                <div className="led-thumb" role="button" title="Preview" onClick={() => openMediaPreview(m.id)}>
                   {m.kind === 'image' ? (
                     <img src={mediaUrl(m.id)} alt="" loading="lazy" />
                   ) : (
@@ -383,6 +392,7 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
                     <video src={`${mediaUrl(m.id)}#t=0.5`} preload="metadata" muted />
                   )}
                   <span className="kind-badge">{m.kind === 'video' ? '▶ Video' : 'Image'}</span>
+                  <span className="preview-badge">⤢ Preview</span>
                 </div>
                 <div className="send-row">
                   <button
@@ -413,6 +423,7 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
           })}
         </div>
       )}
+      </MediaDrop>
     </div>
   )
 }

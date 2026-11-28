@@ -187,3 +187,99 @@ html:not(.output-window) body {
 .remote .hint {
   color: #8d95a5;
 }
+
+/* Links in the remote's header (Send files / Remote) */
+.remote a.link {
+  color: #8d95a5;
+  text-decoration: none;
+  padding: 4px;
+}
+
+.remote header {
+  gap: 8px;
+}
+
+.remote header span {
+  margin-right: auto;
+}
+
+/* Sending files from a phone (/upload) */
+.upload .label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.uploads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.uploads li {
+  background: #1e2128;
+  border: 1px solid #323743;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.up-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.up-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.up-size,
+.up-status {
+  color: #8d95a5;
+  font-size: 14px;
+}
+
+.up-status {
+  flex: 1;
+}
+
+.uploads li.done .up-status {
+  color: #46c07a;
+}
+
+.uploads li.failed .up-status {
+  color: #ff6b6b;
+}
+
+.up-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #262a33;
+  overflow: hidden;
+}
+
+.up-bar span {
+  display: block;
+  height: 100%;
+  background: #4f8cff;
+  transition: width 0.2s;
+}
+
+.uploads li.done .up-bar span {
+  background: #46c07a;
+}
+
+.uploads li.failed .up-bar span {
+  background: #ff6b6b;
+}

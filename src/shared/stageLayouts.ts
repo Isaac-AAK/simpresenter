@@ -12,7 +12,8 @@ export const STAGE_BLOCK_NAMES: Record<StageBlockType, string> = {
   message: 'Stage message',
   title: 'Item title',
   status: 'Black / cleared warning',
-  videoTime: 'Video time left'
+  videoTime: 'Video time left',
+  notes: 'Speaker notes'
 }
 
 export const STAGE_PRESETS: { id: string; name: string; blocks: StageBlock[] }[] = [
@@ -39,6 +40,20 @@ export const STAGE_PRESETS: { id: string; name: string; blocks: StageBlock[] }[]
       { type: 'message', x: 0.02, y: 0.13, w: 0.96, h: 0.08 },
       { type: 'current', x: 0.02, y: 0.23, w: 0.96, h: 0.46 },
       { type: 'next', x: 0.02, y: 0.71, w: 0.96, h: 0.27 }
+    ])
+  },
+  {
+    id: 'presenter',
+    name: 'Presenter (slides + notes)',
+    blocks: make([
+      { type: 'clock', x: 0.02, y: 0.02, w: 0.22, h: 0.1 },
+      { type: 'title', x: 0.26, y: 0.03, w: 0.42, h: 0.07 },
+      { type: 'timer', x: 0.7, y: 0.01, w: 0.28, h: 0.14 },
+      { type: 'message', x: 0.02, y: 0.13, w: 0.96, h: 0.08 },
+      { type: 'current', x: 0.02, y: 0.23, w: 0.58, h: 0.46 },
+      { type: 'next', x: 0.62, y: 0.23, w: 0.36, h: 0.3 },
+      { type: 'status', x: 0.62, y: 0.56, w: 0.36, h: 0.08 },
+      { type: 'notes', x: 0.02, y: 0.71, w: 0.96, h: 0.27 }
     ])
   },
   {

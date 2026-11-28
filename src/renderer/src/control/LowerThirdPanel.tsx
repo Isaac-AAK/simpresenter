@@ -127,11 +127,43 @@ export function LowerThirdPanel({ state }: { state: ShowState }): React.JSX.Elem
       <h3>Look</h3>
       <div className="lt-grid">
         <label>
-          Bar colour
-          <input type="color" value={lt.barColor} onChange={(e) => set({ barColor: e.target.value })} />
+          Bar
+          <select value={lt.barStyle} onChange={(e) => set({ barStyle: e.target.value as LowerThird['barStyle'] })}>
+            <option value="solid">Solid colour</option>
+            <option value="gradient">Gradient</option>
+            <option value="none">No bar (text only)</option>
+          </select>
         </label>
+        {lt.barStyle !== 'none' && (
+          <label>
+            {lt.barStyle === 'gradient' ? 'From colour' : 'Bar colour'}
+            <input type="color" value={lt.barColor} onChange={(e) => set({ barColor: e.target.value })} />
+          </label>
+        )}
+        {lt.barStyle === 'gradient' && (
+          <>
+            <label>
+              Direction
+              <select
+                value={String(lt.barAngle)}
+                onChange={(e) => set({ barAngle: e.target.value === 'fade' ? 'fade' : Number(e.target.value) })}
+              >
+                <option value="90">→ Left to right</option>
+                <option value="180">↓ Top to bottom</option>
+                <option value="135">↘ Diagonal</option>
+                <option value="fade">Fade out to the right</option>
+              </select>
+            </label>
+            {lt.barAngle !== 'fade' && (
+              <label>
+                To colour
+                <input type="color" value={lt.barColor2} onChange={(e) => set({ barColor2: e.target.value })} />
+              </label>
+            )}
+          </>
+        )}
         <label>
-          Accent
+          {lt.barStyle === 'none' ? 'Reference colour' : 'Accent'}
           <input type="color" value={lt.accentColor} onChange={(e) => set({ accentColor: e.target.value })} />
         </label>
         <label>
@@ -147,10 +179,12 @@ export function LowerThirdPanel({ state }: { state: ShowState }): React.JSX.Elem
             <option value="'Times New Roman', serif">Times New Roman</option>
           </select>
         </label>
-        <label>
-          Bar see-through <span>{Math.round((1 - lt.barOpacity) * 100)}%</span>
-          <input type="range" min={0} max={100} value={Math.round(lt.barOpacity * 100)} onChange={(e) => set({ barOpacity: Number(e.target.value) / 100 })} />
-        </label>
+        {lt.barStyle !== 'none' && (
+          <label>
+            Bar see-through <span>{Math.round((1 - lt.barOpacity) * 100)}%</span>
+            <input type="range" min={0} max={100} value={Math.round(lt.barOpacity * 100)} onChange={(e) => set({ barOpacity: Number(e.target.value) / 100 })} />
+          </label>
+        )}
         <label>
           Text size <span>{lt.fontSize}px</span>
           <input type="range" min={24} max={80} value={lt.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) })} />

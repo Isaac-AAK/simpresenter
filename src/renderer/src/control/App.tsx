@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Item } from '../../../shared/types'
 import { ErrorBoundary } from '../common/ErrorBoundary'
 import { dispatch, useShow } from '../common/show'
@@ -13,8 +13,12 @@ import { StageLayoutEditor } from './StageLayoutEditor'
 import { Toolbar } from './Toolbar'
 import { useAutoLive } from './ListenBar'
 import { useListenCapture } from './listenInput'
+import { PRESENTER_OPEN_EVENT, PresenterView } from './PresenterView'
+import { PresentationsPanel } from './PresentationsPanel'
+import { Onboarding } from './Onboarding'
+import { MEDIA_PREVIEW_EVENT, MediaPreview } from './MediaPreview'
 
-type Tab = 'slides' | 'songs' | 'bible' | 'led' | 'layout' | 'settings'
+type Tab = 'slides' | 'songs' | 'bible' | 'led' | 'layout' | 'presentations' | 'settings'
 
 const isTyping = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
@@ -61,9 +65,42 @@ export function App(): React.JSX.Element {
   const [dbSong, setDbSong] = useState<Item | null>(null)
   const [tab, setTab] = useState<Tab>('slides')
   const [notice, setNotice] = useState<string | null>(null)
+  /** Item the presenter view was opened on, while it's open. */
+  const [presenterId, setPresenterId] = useState<string | null>(null)
+  useEffect(() => {
+    const open = (e: Event): void => setPresenterId((e as CustomEvent<string>).detail)
+    window.addEventListener(PRESENTER_OPEN_EVENT, open)
+    return () => window.removeEventListener(PRESENTER_OPEN_EVENT, open)
+  }, [])
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const closePreview = useCallback(() => setPreviewId(null), [])
+  useEffect(() => {
+    const open = (e: Event): void => setPreviewId((e as CustomEvent<string>).detail)
+    window.addEventListener(MEDIA_PREVIEW_EVENT, open)
+    return () => window.removeEventListener(MEDIA_PREVIEW_EVENT, open)
+  }, [])
   useShortcuts(setNotice)
   useAutoLive(state)
   useListenCapture(state)
+
+  // Tell the operator when a file arrives from a phone.
+  const newest = state?.received?.[0]
+  const seenReceived = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (seenReceived.current === undefined) {
+      seenReceived.current = newest?.id ?? null
+      return
+    }
+    if (!newest || newest.id === seenReceived.current) return
+    seenReceived.current = newest.id
+    const where =
+      newest.kind === 'image' || newest.kind === 'video'
+        ? 'added to Media (Media / LED tab)'
+        : newest.kind === 'presentation'
+          ? 'importing into the Presentations tab'
+          : 'saved in Documents\\SimPresenter\\From phones'
+    setNotice(`📱 Received “${newest.name}” from a phone: ${where}.`)
+  }, [newest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!notice) return
@@ -80,7 +117,7 @@ export function App(): React.JSX.Element {
     setSelectedId(liveId)
     setLibraryId(null)
     setDbSong(null)
-    setTab((t) => (t === 'bible' || t === 'songs' ? t : 'slides'))
+    setTab((t) => (t === 'bible' || t === 'songs' || t === 'presentations' ? t : 'slides'))
   }, [liveId, liveIndex])
 
   if (!state) return <div className="loading">Loading…</div>
@@ -93,6 +130,7 @@ export function App(): React.JSX.Element {
     ['bible', 'Bible'],
     ['led', 'Media / LED'],
     ['layout', 'Stage Layout'],
+    ['presentations', 'Presentations'],
     ['settings', 'Settings']
   ]
 
@@ -149,6 +187,8 @@ export function App(): React.JSX.Element {
             <LedPanel state={state} />
           ) : tab === 'layout' ? (
             <StageLayoutEditor state={state} />
+          ) : tab === 'presentations' ? (
+            <PresentationsPanel state={state} notify={setNotice} />
           ) : tab === 'settings' ? (
             <SettingsPanel state={state} />
           ) : dbSong ? (
@@ -163,6 +203,21 @@ export function App(): React.JSX.Element {
         </ErrorBoundary>
       </main>
       <SidePanel state={state} />
+      {presenterId && (
+        <ErrorBoundary>
+          <PresenterView state={state} itemId={presenterId} onClose={() => setPresenterId(null)} />
+        </ErrorBoundary>
+      )}
+      {!state.onboarded && (
+        <ErrorBoundary>
+          <Onboarding state={state} />
+        </ErrorBoundary>
+      )}
+      {previewId && (
+        <ErrorBoundary>
+          <MediaPreview key={previewId} state={state} mediaId={previewId} onClose={closePreview} />
+        </ErrorBoundary>
+      )}
     </div>
   )
 }

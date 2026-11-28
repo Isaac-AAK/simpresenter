@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { mediaUrl, type Background, type ShowState } from '../../../shared/types'
+import { colorCss, mediaUrl, type Background, type ShowState } from '../../../shared/types'
 import { currentSlide } from '../../../shared/slides'
 import { CameraVideo } from '../common/CameraVideo'
 import { Crossfade } from '../common/Crossfade'
@@ -10,7 +10,7 @@ import { SyncedVideo } from '../common/SyncedVideo'
 function backgroundKey(bg: Background): string {
   switch (bg.kind) {
     case 'color':
-      return `color:${bg.color}`
+      return `color:${colorCss(bg)}`
     case 'image':
     case 'video':
       return `${bg.kind}:${bg.mediaId}`
@@ -25,7 +25,7 @@ function BackgroundLayer({ state, preview }: { state: ShowState; preview: boolea
   const bg = state.background
   switch (bg.kind) {
     case 'color':
-      return <div className="fill" style={{ background: bg.color }} />
+      return <div className="fill" style={{ background: colorCss(bg) }} />
     case 'image':
       return <img className="fill cover" src={mediaUrl(bg.mediaId)} alt="" />
     case 'video':
