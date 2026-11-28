@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 export interface NdiFrame {
+  /** The NDI source the frame came from (the audience and the LED wall can show different ones). */
+  source: string
   width: number
   height: number
   fourcc: number
@@ -81,7 +83,7 @@ function setup(gl: WebGL2RenderingContext): { mode: WebGLUniformLocation; height
 }
 
 /** Live picture from an NDI source, drawn with WebGL straight from the frames the NDI helper sends. */
-export function NdiVideo({ source }: { source: string }): React.JSX.Element {
+export function NdiVideo({ source, fit = 'cover' }: { source: string; fit?: 'cover' | 'contain' | 'fill' }): React.JSX.Element {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [waiting, setWaiting] = useState(true)
 
@@ -112,6 +114,7 @@ export function NdiVideo({ source }: { source: string }): React.JSX.Element {
     }
 
     const onFrame = (f: NdiFrame): void => {
+      if (f.source !== source) return
       pending = f // only the newest frame matters
       setWaiting(false)
       if (!raf) raf = requestAnimationFrame(draw)
@@ -123,9 +126,12 @@ export function NdiVideo({ source }: { source: string }): React.JSX.Element {
     }
   }, [source])
 
+  // A new source starts with "Connecting…" until its first frame.
+  useEffect(() => setWaiting(true), [source])
+
   return (
     <>
-      <canvas ref={canvas} className="fill" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <canvas ref={canvas} className="fill" style={{ width: '100%', height: '100%', objectFit: fit }} />
       {waiting && <div className="fill source-error">Connecting to NDI source “{source}”…</div>}
     </>
   )

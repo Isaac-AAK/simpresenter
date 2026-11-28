@@ -2,18 +2,22 @@
  * NDI helper. Runs in its own process (Electron utilityProcess) so a fault in the NDI
  * library can't take down the show. Talks to the installed NDI 6 Runtime through koffi.
  *
- * From the main process:  find | receive {source} | addConsumer {every} + port | send {name, width, height, rgba}
- * To the main process:    sources {list} | status {text}
- * To consumers (windows): frame {width, height, fourcc, stride, data}
+ * From the main process:  find | receive {routes} | addConsumer {every, role} + port | send {name, width, height, rgba}
+ * To the main process:    sources {list} | status {text} | problem {text} (logged; NDI keeps working)
+ * To consumers (windows): frame {source, width, height, fourcc, stride, data}
  */
 import koffi from 'koffi'
 import { join } from 'node:path'
 import type { MessagePortMain } from 'electron'
 
+/** Which window shows what: the audience background and the LED wall can each show a different source. */
+type Role = 'audience' | 'led' | 'all'
+type Routes = Record<Exclude<Role, 'all'>, string | null>
+
 type Msg =
   | { type: 'find' }
-  | { type: 'receive'; source: string | null }
-  | { type: 'addConsumer'; every: number }
+  | { type: 'receive'; routes: Routes }
+  | { type: 'addConsumer'; every: number; role: Role }
   | { type: 'send'; name: string; width: number; height: number; data: Uint8Array; alpha?: boolean }
   | { type: 'stopSend'; name: string }
 
@@ -102,24 +106,34 @@ function findSources(): void {
 }
 setInterval(findSources, 2000)
 
-// ---- receiving one source and fanning frames out to windows
+// ---- receiving sources and fanning frames out to the windows that show them
 interface Consumer {
   port: MessagePortMain
+  role: Role
   /** Minimum ms between frames (the control-window preview doesn't need every frame). */
   gapMs: number
-  last: number
+  /** Last frame time per source. */
+  last: Map<string, number>
 }
 const consumers = new Set<Consumer>()
-let receiver: unknown = null
-let receiving: string | null = null
-let generation = 0
+let routes: Routes = { audience: null, led: null }
 
-function capture(gen: number): void {
-  if (gen !== generation || !receiver) return
+interface Receiver {
+  handle: unknown
+  stopped: boolean
+}
+const receivers = new Map<string, Receiver>()
+
+function wants(c: Consumer, source: string): boolean {
+  return c.role === 'all' ? routes.audience === source || routes.led === source : routes[c.role] === source
+}
+
+function capture(source: string, r: Receiver): void {
+  if (r.stopped) return
   const frame = {} as Record<string, unknown>
-  ndi.recvCapture.async(receiver, frame, null, null, 500, (err: unknown, kind: number) => {
-    if (gen !== generation) {
-      // Receiver was replaced while we waited; it's already destroyed, nothing to free.
+  ndi.recvCapture.async(r.handle, frame, null, null, 500, (err: unknown, kind: number) => {
+    if (r.stopped) {
+      // Receiver was stopped while we waited; it's destroyed shortly, nothing to free.
       return
     }
     if (!err && kind === FRAME_VIDEO) {
@@ -128,43 +142,51 @@ function capture(gen: number): void {
       // Copy out of NDI's buffer, then hand the buffer straight back.
       // (koffi.view can't be used: Electron's V8 memory cage forbids buffers over outside memory.)
       const data = koffi.decode(frame.p_data, 'uint8_t', stride * height) as Uint8Array
-      ndi.recvFreeVideo(receiver, frame)
+      ndi.recvFreeVideo(r.handle, frame)
+      const now = Date.now()
       for (const c of consumers) {
-        const now = Date.now()
-        if (now - c.last >= c.gapMs) {
-          c.last = now
-          c.port.postMessage({ width: frame.xres, height, fourcc: frame.FourCC, stride, data })
-        }
+        if (!wants(c, source)) continue
+        if (now - (c.last.get(source) ?? 0) < c.gapMs) continue
+        c.last.set(source, now)
+        c.port.postMessage({ source, width: frame.xres, height, fourcc: frame.FourCC, stride, data })
       }
     }
-    setImmediate(() => capture(gen))
+    setImmediate(() => capture(source, r))
   })
 }
 
-function receive(source: string | null): void {
-  if (source === receiving) return
-  generation++
-  if (receiver) {
-    // Give an in-flight capture time to return before destroying it.
-    const old = receiver
-    setTimeout(() => ndi.recvDestroy(old), 700)
-  }
-  receiver = null
-  receiving = source
-  if (!source) return
-  receiver = ndi.recvCreate({
+function startReceiving(source: string): void {
+  const handle = ndi.recvCreate({
     source_to_connect_to: { p_ndi_name: source, p_url_address: null },
     color_format: COLOR_UYVY_BGRA,
     bandwidth: BANDWIDTH_HIGHEST,
     allow_video_fields: false,
     p_ndi_recv_name: 'SimPresenter'
   })
-  if (!receiver) {
-    post({ type: 'status', text: `Couldn't connect to "${source}".` })
-    receiving = null
+  if (!handle) {
+    post({ type: 'problem', text: `Couldn't connect to "${source}".` })
     return
   }
-  capture(generation)
+  const r: Receiver = { handle, stopped: false }
+  receivers.set(source, r)
+  capture(source, r)
+}
+
+function stopReceiving(source: string): void {
+  const r = receivers.get(source)
+  if (!r) return
+  receivers.delete(source)
+  r.stopped = true
+  // Give an in-flight capture time to return before destroying it.
+  setTimeout(() => ndi.recvDestroy(r.handle), 700)
+}
+
+/** One receiver per source in use, however many places show it. */
+function receive(next: Routes): void {
+  routes = next
+  const wanted = new Set([next.audience, next.led].filter((x): x is string => !!x))
+  for (const source of [...receivers.keys()]) if (!wanted.has(source)) stopReceiving(source)
+  for (const source of wanted) if (!receivers.has(source)) startReceiving(source)
 }
 
 // ---- sending outputs
@@ -178,6 +200,7 @@ interface Sender {
   lastSent: number
 }
 const senders = new Map<string, Sender>()
+const failedSends = new Set<string>()
 
 /**
  * Chromium renders transparent pixels with premultiplied colour; NDI expects straight colour.
@@ -198,8 +221,12 @@ function send(name: string, width: number, height: number, data: Uint8Array, alp
   if (alpha) unpremultiply(data)
   let s = senders.get(name)
   if (!s) {
+    if (failedSends.has(name)) return // tried already; don't retry (and log) every frame
     const handle = ndi.sendCreate({ p_ndi_name: name, p_groups: null, clock_video: false, clock_audio: false })
-    if (!handle) return post({ type: 'status', text: `Couldn't create NDI output "${name}".` })
+    if (!handle) {
+      failedSends.add(name)
+      return post({ type: 'problem', text: `Couldn't create NDI output "${name}" (is another copy of SimPresenter sending it?).` })
+    }
     s = { handle, buf: 0n, size: 0, type: null, width: 0, height: 0, lastSent: 0 }
     senders.set(name, s)
   }
@@ -241,6 +268,7 @@ setInterval(() => {
 }, 500)
 
 function stopSend(name: string): void {
+  failedSends.delete(name)
   const s = senders.get(name)
   if (!s) return
   ndi.sendDestroy(s.handle)
@@ -256,12 +284,12 @@ parent.on('message', (e: Electron.MessageEvent) => {
       findSources()
       break
     case 'receive':
-      receive(m.source)
+      receive(m.routes)
       break
     case 'addConsumer': {
       const port = e.ports[0]
       if (!port) return
-      const c: Consumer = { port, gapMs: m.every > 1 ? 120 : 0, last: 0 }
+      const c: Consumer = { port, role: m.role, gapMs: m.every > 1 ? 120 : 0, last: new Map() }
       consumers.add(c)
       port.on('close', () => consumers.delete(c))
       port.start()

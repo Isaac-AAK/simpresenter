@@ -173,6 +173,20 @@ h3 {
   max-width: 240px;
 }
 
+/* NDI on/off beside each output picker */
+.output-picker .ndi-toggle {
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.output-picker .ndi-toggle.on {
+  background: #1f7a4d;
+  border-color: #2fa36a;
+  color: #fff;
+}
+
 .panel {
   background: var(--panel);
   overflow-y: auto;
@@ -1485,4 +1499,35 @@ input[type='color'] {
 
 .look-list li span {
   flex: 1;
+}
+
+/* NDI sources from other apps (Media / LED tab) */
+.ndi-source-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ndi-source-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.ndi-source-list li.live {
+  border-color: var(--live);
+}
+
+.ndi-source-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

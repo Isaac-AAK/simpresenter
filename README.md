@@ -31,10 +31,10 @@ The installer isn't code-signed yet, so Windows SmartScreen will warn on other P
 | **Audience** | Backgrounds: colour, image, video (synced, loop, sound), camera / capture card, NDI source. Text style with lower-third position, footer, transitions (cut, fade, zoom, slide), saved "looks". |
 | **Stage display** | Drag-and-drop layout editor (clock, timer, current/next slide, message, title, warnings, video time left) with presets. Messages can include `{timer}` and fill the whole screen. |
 | **Timers** | Countdown, countdown to a time, count-up; warning colour, ±1 min. Countdowns stop at 0:00 (shown in red) and never go negative. The timer on stage can fill the whole stage screen (⛶ Full screen next to "On stage"); a stage message then shows as a strip under it. |
-| **LED wall** | Separate output at the wall's own resolution; images and videos with play/pause/loop/volume. |
+| **LED wall** | Separate output at the wall's own resolution; images, videos (play/pause/loop/volume) or an NDI source. |
 | **Network** | Settings → Network: `/stage` (stage display in any browser), `/remote` (phone remote, PIN-protected), `/audience?alpha=1` (OBS browser source). Off by default. |
 | **Lower third** | Settings → Livestream lower third: live scripture (or any text) as a bar on a transparent 1920×1080 picture. Send it as the NDI source "SimPresenter - Lower Third" (key + fill), to a screen or window, or to OBS via `/lower`. Quick on/off in the Bible tab. Style: colours, see-through bar, size, position, reference line. |
-| **NDI** | Uses the installed NDI 6 Runtime (from NDI Tools) in a separate helper process. Send any output as an NDI source (audience can have a transparent background); use NDI sources as the audience background. |
+| **NDI** | Uses the installed NDI 6 Runtime (from NDI Tools) in a separate helper process. Send the audience, stage and LED outputs as NDI sources with the **NDI** button next to each one in the top bar (or Settings → NDI); this works even when that output is Off on screen. The audience can have a transparent background; NDI copies play no sound (the screen output plays it); receive NDI from other apps (vMix, OBS, NDI cameras, another computer): Media / LED tab → **NDI sources**, then ▶ Audience (full-screen background, slide text on top) or ▶ LED. The audience and the LED wall can show different sources at once; SimPresenter's own outputs are listed too, but can't be put back on themselves. |
 
 ### Keys
 

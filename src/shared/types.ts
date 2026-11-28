@@ -126,6 +126,8 @@ export interface LedWall {
   muted: boolean
   volume: number // 0..1
   live: LedPlayback | null
+  /** An NDI source from another app shown on the wall instead of a picture or video. */
+  ndiSource?: string | null
 }
 
 export type Background =
@@ -309,7 +311,8 @@ export type Action =
   | { type: 'ledPause' }
   | { type: 'ledRestart' }
   | { type: 'ledClear' }
-  | { type: 'ledSettings'; patch: Partial<Omit<LedWall, 'live'>> }
+  | { type: 'ledShowNdi'; source: string }
+  | { type: 'ledSettings'; patch: Partial<Omit<LedWall, 'live' | 'ndiSource'>> }
   | { type: 'lowerThird'; patch: Partial<LowerThird> }
   | { type: 'lanSettings'; patch: Partial<LanSettings> }
   | { type: 'ndiSettings'; patch: Partial<NdiSettings> }

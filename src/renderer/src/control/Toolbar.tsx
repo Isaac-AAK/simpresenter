@@ -1,4 +1,4 @@
-import type { OutputMode, OutputName, ShowState } from '../../../shared/types'
+import { NDI_NAMES, type OutputMode, type OutputName, type ShowState } from '../../../shared/types'
 import { dispatch } from '../common/show'
 
 function modeValue(mode: OutputMode): string {
@@ -13,7 +13,10 @@ function parseMode(value: string): OutputMode {
 function OutputPicker({ state, name, label }: { state: ShowState; name: OutputName; label: string }): React.JSX.Element {
   const mode = state.outputs[name]
   const missing = mode.kind === 'display' && !state.displays.some((d) => d.id === mode.displayId)
-  const audienceOff = name === 'audience' && mode.kind === 'off'
+  const ndiOn = state.ndi.send[name]
+  const ndiReady = state.ndiStatus === 'ready'
+  // Sending the audience over NDI counts as showing it (e.g. a livestream-only service).
+  const audienceOff = name === 'audience' && mode.kind === 'off' && !ndiOn
   return (
     <label className={`output-picker ${audienceOff ? 'off-warning' : ''}`} title={audienceOff ? 'Nothing is being shown to the audience' : undefined}>
       <span>{label}</span>
@@ -28,6 +31,22 @@ function OutputPicker({ state, name, label }: { state: ShowState; name: OutputNa
         {missing && <option value={modeValue(mode)}>Disconnected screen</option>}
       </select>
       {missing && <em className="warn">not connected</em>}
+      <button
+        type="button"
+        className={`ndi-toggle ${ndiOn ? 'on' : ''}`}
+        disabled={!ndiReady && !ndiOn}
+        title={
+          ndiReady
+            ? `${ndiOn ? 'Stop sending' : 'Send'} the ${label.toLowerCase()} output as the NDI source “${NDI_NAMES[name]}”`
+            : state.ndiStatus || 'NDI is starting…'
+        }
+        onClick={(e) => {
+          e.preventDefault()
+          dispatch({ type: 'ndiSettings', patch: { send: { ...state.ndi.send, [name]: !ndiOn } } })
+        }}
+      >
+        NDI
+      </button>
     </label>
   )
 }

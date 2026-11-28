@@ -1,10 +1,18 @@
 import { app, MessageChannelMain, utilityProcess, webContents, type BrowserWindow, type UtilityProcess, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { NDI_NAMES, OUTPUT_NAMES, type OutputName, type ShowState } from '../shared/types'
+import { logError } from './log'
 import type { StateStore } from './state'
 import { createWindow } from './windows'
 
 const SEND_NAMES = NDI_NAMES
+
+type Role = 'audience' | 'led' | 'all'
+interface Consumer {
+  /** Send every Nth frame (the control-window previews don't need them all). */
+  every: number
+  role: Role
+}
 
 interface SendWindow {
   win: BrowserWindow
@@ -13,14 +21,14 @@ interface SendWindow {
 
 /**
  * Runs the NDI helper process and connects it to the app:
- * - NDI sources can be used as the audience background (frames go straight from the helper to the windows)
+ * - NDI sources can be shown as the audience background and on the LED wall (frames go straight from the helper to the windows)
  * - outputs can be sent as NDI sources (rendered off-screen and handed to the helper)
  */
 export class NdiManager {
   private worker: UtilityProcess | null = null
   private stopping = false
-  private receiving: string | null = null
-  private consumers = new Map<WebContents, number>() // web contents → send every Nth frame
+  private receiving: string | null = null // routes last sent to the helper, as a key
+  private consumers = new Map<WebContents, Consumer>()
   private senders: Partial<Record<OutputName, SendWindow>> = {}
 
   constructor(private store: StateStore) {
@@ -41,10 +49,16 @@ export class NdiManager {
 
   private register(wc: WebContents): void {
     const url = wc.getURL()
-    const every = /control\.html/.test(url) ? 3 : /audience\.html/.test(url) ? 1 : 0
-    if (!every) return
-    this.consumers.set(wc, every)
-    this.connect(wc, every)
+    const consumer: Consumer | null = /control\.html/.test(url)
+      ? { every: 3, role: 'all' }
+      : /audience\.html/.test(url)
+        ? { every: 1, role: 'audience' }
+        : /led\.html/.test(url)
+          ? { every: 1, role: 'led' }
+          : null
+    if (!consumer) return
+    this.consumers.set(wc, consumer)
+    this.connect(wc, consumer)
   }
 
   private startWorker(): void {
@@ -53,6 +67,7 @@ export class NdiManager {
     worker.on('message', (m: { type: string; list?: string[]; text?: string }) => {
       if (m.type === 'sources') this.store.patch({ ndiSources: m.list ?? [] })
       if (m.type === 'status') this.store.patch({ ndiStatus: m.text ?? '' })
+      if (m.type === 'problem') logError('ndi', m.text ?? '')
     })
     worker.on('exit', (code) => {
       if (this.worker !== worker) return
@@ -66,16 +81,16 @@ export class NdiManager {
         if (this.stopping) return
         this.startWorker()
         this.receiving = null
-        for (const [wc, every] of this.consumers) if (!wc.isDestroyed()) this.connect(wc, every)
+        for (const [wc, c] of this.consumers) if (!wc.isDestroyed()) this.connect(wc, c)
         this.sync(this.store.get())
       }, 2000)
     })
   }
 
-  private connect(wc: WebContents, every: number): void {
+  private connect(wc: WebContents, c: Consumer): void {
     if (!this.worker || wc.isDestroyed()) return
     const { port1, port2 } = new MessageChannelMain()
-    this.worker.postMessage({ type: 'addConsumer', every }, [port1])
+    this.worker.postMessage({ type: 'addConsumer', every: c.every, role: c.role }, [port1])
     wc.postMessage('ndi:port', null, [port2])
   }
 
@@ -89,10 +104,14 @@ export class NdiManager {
 
   /** Bring receiving and sending in line with the show state. */
   sync(state: ShowState): void {
-    const want = state.background.kind === 'ndi' ? state.background.source : null
-    if (want !== this.receiving && this.worker) {
-      this.receiving = want
-      this.worker.postMessage({ type: 'receive', source: want })
+    const routes = {
+      audience: state.background.kind === 'ndi' ? state.background.source : null,
+      led: state.led.ndiSource ?? null
+    }
+    const key = JSON.stringify(routes)
+    if (key !== this.receiving && this.worker) {
+      this.receiving = key
+      this.worker.postMessage({ type: 'receive', routes })
     }
 
     for (const name of OUTPUT_NAMES) {
@@ -128,6 +147,8 @@ export class NdiManager {
     )
     win.setContentSize(width, height)
     win.webContents.setFrameRate(30)
+    // NDI is sent without sound, and the screen output already plays the video's sound: don't play it twice.
+    win.webContents.setAudioMuted(true)
     win.webContents.on('paint', (_e, _dirty, image) => {
       const data = image.toBitmap()
       let { width: w, height: h } = image.getSize()

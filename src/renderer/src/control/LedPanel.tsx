@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { playbackPosition, mediaUrl, type MediaFile, type ShowState } from '../../../shared/types'
+import { NDI_NAMES, playbackPosition, mediaUrl, type MediaFile, type ShowState } from '../../../shared/types'
 import { formatSeconds } from '../../../shared/timers'
 import { dispatch } from '../common/show'
 import { OutputFrame } from '../common/OutputFrame'
@@ -67,7 +67,12 @@ function Transport({ state }: { state: ShowState }): React.JSX.Element {
   return (
     <div className="led-transport">
       <div className="led-now">
-        {media ? (
+        {led.ndiSource ? (
+          <>
+            <span className="live-dot">LIVE</span>
+            <span className="led-name">NDI: {led.ndiSource}</span>
+          </>
+        ) : media ? (
           <>
             <span className="live-dot">LIVE</span>
             <span className="led-name">{media.name}</span>
@@ -89,7 +94,7 @@ function Transport({ state }: { state: ShowState }): React.JSX.Element {
             </button>
           ))}
         {media?.kind === 'video' && <button onClick={() => dispatch({ type: 'ledRestart' })}>Restart</button>}
-        <button disabled={!live} onClick={() => dispatch({ type: 'ledClear' })}>
+        <button disabled={!live && !led.ndiSource} onClick={() => dispatch({ type: 'ledClear' })}>
           Clear LED
         </button>
         <div className="spacer" />
@@ -180,6 +185,78 @@ function AudienceTransport({ state }: { state: ShowState }): React.JSX.Element |
   )
 }
 
+/** "STUDIO-PC (vMix - Output 1)" → { computer: "STUDIO-PC", source: "vMix - Output 1" }. */
+function splitName(name: string): { computer: string; source: string } {
+  const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(name)
+  return m ? { computer: m[1], source: m[2] } : { computer: '', source: name }
+}
+
+/** Which of our own outputs an NDI source is, e.g. "STUDIO-PC (SimPresenter - Audience)" → audience. */
+function ownOutput(name: string): string | null {
+  const { source } = splitName(name)
+  const entry = Object.entries(NDI_NAMES).find(([, n]) => n === source)
+  return entry ? entry[0] : null
+}
+
+/** NDI sources from other apps (OBS, vMix, NDI cameras, another computer…) to show on the audience screen or the LED wall. */
+function NdiSources({ state }: { state: ShowState }): React.JSX.Element {
+  const ready = state.ndiStatus === 'ready'
+  const bg = state.background
+  return (
+    <>
+      <div className="panel-head led-library-head">
+        <h2>NDI sources</h2>
+        <button disabled={!ready} onClick={() => window.stage.refreshNdiSources()}>
+          Refresh
+        </button>
+      </div>
+      {!ready ? (
+        <div className="empty-note">{state.ndiStatus || 'NDI is starting…'}</div>
+      ) : state.ndiSources.length === 0 ? (
+        <div className="empty-note">
+          No NDI sources found yet. Turn on NDI output in the other app (OBS: Tools → NDI Output settings; vMix: the NDI button on an output), on
+          this network, then press Refresh.
+        </div>
+      ) : (
+        <ul className="ndi-source-list">
+          {state.ndiSources.map((s) => {
+            const own = ownOutput(s)
+            const onAudience = bg.kind === 'ndi' && bg.source === s
+            const onLed = state.led.ndiSource === s
+            return (
+              <li key={s} className={onAudience || onLed ? 'live' : ''}>
+                <span className="ndi-source-name" title={s}>
+                  {/* NDI names are "COMPUTER (Source)": the source part matters most in a narrow column. */}
+                  {splitName(s).source} <span className="muted">· {splitName(s).computer}</span>
+                </span>
+                <button
+                  className={onAudience ? 'primary' : ''}
+                  // Showing our own audience output on the audience screen would be a picture of itself, forever.
+                  disabled={own === 'audience'}
+                  title={onAudience ? 'Take it off the audience screen' : 'Show full screen on the audience screen (slide text still shows on top)'}
+                  onClick={() =>
+                    dispatch({ type: 'setBackground', background: onAudience ? { kind: 'color', color: '#000000' } : { kind: 'ndi', source: s } })
+                  }
+                >
+                  {onAudience ? '● Audience' : '▶ Audience'}
+                </button>
+                <button
+                  className={onLed ? 'primary' : ''}
+                  disabled={own === 'led'}
+                  title={onLed ? 'Take it off the LED wall' : 'Show on the LED wall'}
+                  onClick={() => dispatch(onLed ? { type: 'ledClear' } : { type: 'ledShowNdi', source: s })}
+                >
+                  {onLed ? '● LED' : '▶ LED'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </>
+  )
+}
+
 /** Center pane tab: the media library (images and videos for the audience screen or the LED wall), previews, playback and wall settings. */
 export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
   const { led } = state
@@ -236,6 +313,8 @@ export function LedPanel({ state }: { state: ShowState }): React.JSX.Element {
 
       <AudienceTransport state={state} />
       <Transport state={state} />
+
+      <NdiSources state={state} />
 
       <div className="panel-head led-library-head">
         <h2>Media</h2>

@@ -343,7 +343,7 @@ export function reduce(state: ShowState, action: Action): ShowState {
       return { ...state, outputs: { ...state.outputs, [action.output]: action.mode } }
     case 'ledShow': {
       if (!state.media.some((m) => m.id === action.mediaId)) return state
-      return { ...state, led: { ...state.led, live: { mediaId: action.mediaId, playing: true, anchor: Date.now(), positionMs: 0 } } }
+      return { ...state, led: { ...state.led, ndiSource: null, live: { mediaId: action.mediaId, playing: true, anchor: Date.now(), positionMs: 0 } } }
     }
     case 'ledPlay': {
       const live = state.led.live
@@ -360,8 +360,11 @@ export function reduce(state: ShowState, action: Action): ShowState {
       if (!live) return state
       return { ...state, led: { ...state.led, live: { ...live, anchor: Date.now(), positionMs: 0 } } }
     }
+    case 'ledShowNdi':
+      if (typeof action.source !== 'string' || !action.source) return state
+      return { ...state, led: { ...state.led, live: null, ndiSource: action.source } }
     case 'ledClear':
-      return { ...state, led: { ...state.led, live: null } }
+      return { ...state, led: { ...state.led, live: null, ndiSource: null } }
     case 'ledSettings': {
       const patch = { ...action.patch }
       if (patch.width !== undefined) patch.width = Math.min(16384, Math.max(64, Math.round(patch.width)))
@@ -442,7 +445,7 @@ export class StateStore {
       library: saved.library ?? base.library,
       bgVideo: { ...base.bgVideo, ...saved.bgVideo },
       stageLayout: saved.stageLayout?.length ? saved.stageLayout : base.stageLayout,
-      led: { ...base.led, ...saved.led, live: null },
+      led: { ...base.led, ...saved.led, live: null, ndiSource: null },
       lowerThird: { ...base.lowerThird, ...saved.lowerThird },
       lan: { ...base.lan, ...saved.lan },
       ndi: { ...base.ndi, ...saved.ndi, send: { ...base.ndi.send, ...saved.ndi?.send } },
